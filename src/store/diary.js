@@ -13,7 +13,7 @@ export const useDiaryStore = defineStore('diary', {
     // 当前年份，静态为 2026
     currentYear: 2026
   }),
-  
+
   actions: {
     /**
      * 切换视图模式
@@ -23,7 +23,7 @@ export const useDiaryStore = defineStore('diary', {
       this.viewMode = this.viewMode === 'timeline' ? 'list' : 'timeline';
       console.log('View mode toggled to:', this.viewMode);
     },
-    
+
     /**
      * 设置当前年份
      * @param {number} year - 年份

@@ -34,9 +34,6 @@
       <button class="header-btn" @click="openSettings">
         <font-awesome-icon :icon="['fas', 'cog']" />
       </button>
-      <button class="header-btn" @click="openTrash">
-        <font-awesome-icon :icon="['fas', 'trash-alt']" />
-      </button>
     </div>
   </header>
 </template>
@@ -72,13 +69,6 @@ const scrollToToday = () => {
  */
 const openSettings = () => {
   console.log('Open settings');
-};
-
-/**
- * 打开回收站
- */
-const openTrash = () => {
-  console.log('Open trash');
 };
 
 /**

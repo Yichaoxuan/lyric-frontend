@@ -53,15 +53,16 @@ onMounted(() => {
 
 <style scoped>
 .app-footer {
-  height: 80px;
+  position: fixed;
+  bottom: 20px;
+  left: 0;
+  right: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0 24px;
-  position: sticky;
-  bottom: 0;
-  z-index: 100;
-  margin-bottom: 20px;
+  z-index: 1000;
+  pointer-events: none;
 }
 
 .poetry-card {
@@ -77,13 +78,14 @@ onMounted(() => {
   border-radius: 12px;
   padding: 12px 24px;
   background: transparent;
+  pointer-events: auto;
 }
 
 .poetry-card:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   padding: 16px 24px;
 }
 
@@ -123,8 +125,8 @@ onMounted(() => {
 /* 响应式设计 */
 @media (max-width: 768px) {
   .app-footer {
-    height: 70px;
-    margin-bottom: 10px;
+    bottom: 10px;
+    padding: 0 16px;
   }
   
   .poetry-card {

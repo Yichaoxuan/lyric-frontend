@@ -3,21 +3,23 @@
     <!-- 顶部导航栏 -->
     <AppHeader />
     
-    <!-- 主内容区 - 生命线占位 -->
-    <div class="main-content">
-      <div class="timeline-placeholder">
-        <span>🌊 生命线即将呈现...</span>
-      </div>
+    <!-- 生命线盒子 -->
+    <div class="timeline-box">
+      <span>🌊 生命线即将呈现...</span>
     </div>
     
     <!-- 底部诗词栏 -->
     <AppFooter />
+    
+    <!-- 悬浮球按钮 -->
+    <FloatingActionButton />
   </div>
 </template>
 
 <script setup>
 import AppHeader from '../components/AppHeader.vue';
 import AppFooter from '../components/AppFooter.vue';
+import FloatingActionButton from '../components/FloatingActionButton.vue';
 </script>
 
 <style scoped>
@@ -28,28 +30,19 @@ import AppFooter from '../components/AppFooter.vue';
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-.main-content {
+.timeline-box {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background-color: #F9F7F5;
-}
-
-.timeline-placeholder {
-  width: 100%;
-  max-width: 1200px;
-  height: 500px;
-  background-color: #F5F5F5;
+  background-color: #E8F5E9;
+  min-height: calc(100vh - 64px);
   border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
 }
 
-.timeline-placeholder span {
+.timeline-box span {
   color: #999;
   font-size: 18px;
   font-weight: 400;

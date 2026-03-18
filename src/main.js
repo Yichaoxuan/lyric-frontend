@@ -13,7 +13,11 @@ import {
   faCalendarAlt,
   faCog,
   faTrashAlt,
-  faSyncAlt
+  faSyncAlt,
+  faPlus,
+  faTimes,
+  faFileAlt,
+  faBox
 } from '@fortawesome/free-solid-svg-icons';
 
 // 注册所需的图标
@@ -24,7 +28,11 @@ library.add(
   faCalendarAlt,
   faCog,
   faTrashAlt,
-  faSyncAlt
+  faSyncAlt,
+  faPlus,
+  faTimes,
+  faFileAlt,
+  faBox
 );
 
 const app = createApp(App);
