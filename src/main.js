@@ -17,7 +17,9 @@ import {
   faPlus,
   faTimes,
   faFileAlt,
-  faBox
+  faBox,
+  faEye,
+  faEyeSlash
 } from '@fortawesome/free-solid-svg-icons';
 
 // 注册所需的图标
@@ -32,7 +34,9 @@ library.add(
   faPlus,
   faTimes,
   faFileAlt,
-  faBox
+  faBox,
+  faEye,
+  faEyeSlash
 );
 
 const app = createApp(App);

@@ -1,8 +1,7 @@
 <template>
   <header class="app-header">
-    <!-- 左侧：年份和应用名 -->
+    <!-- 左侧：应用名 -->
     <div class="header-left">
-      <span class="year">{{ currentYear }}</span>
       <span class="app-name">Lyric(逝流)</span>
     </div>
     
@@ -42,10 +41,12 @@
 import { ref, computed } from 'vue';
 import { useDiaryStore } from '../store/diary';
 
+// 定义事件
+const emit = defineEmits(['open-settings']);
+
 // 获取日记状态
 const diaryStore = useDiaryStore();
 const viewMode = computed(() => diaryStore.viewMode);
-const currentYear = computed(() => diaryStore.currentYear);
 
 // 搜索框展开状态
 const isSearchExpanded = ref(false);
@@ -68,7 +69,7 @@ const scrollToToday = () => {
  * 打开设置
  */
 const openSettings = () => {
-  console.log('Open settings');
+  emit('open-settings');
 };
 
 /**

@@ -17,10 +17,10 @@ export const useDiaryStore = defineStore('diary', {
   actions: {
     /**
      * 切换视图模式
-     * 切换 between 'timeline' 和 'list'
+     * 切换 between 'timeline' 和 'calendar'
      */
     toggleViewMode() {
-      this.viewMode = this.viewMode === 'timeline' ? 'list' : 'timeline';
+      this.viewMode = this.viewMode === 'timeline' ? 'calendar' : 'timeline';
       console.log('View mode toggled to:', this.viewMode);
     },
 
