@@ -3,6 +3,9 @@ import { createPinia } from 'pinia';
 import App from './App.vue';
 import router from './router';
 
+// QWeather Icons 配置
+import 'qweather-icons/font/qweather-icons.css';
+
 // Font Awesome 配置
 import { library } from '@fortawesome/fontawesome-svg-core';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
@@ -19,7 +22,20 @@ import {
   faFileAlt,
   faBox,
   faEye,
-  faEyeSlash
+  faEyeSlash,
+  faTags,
+  faUsers,
+  faMapMarkerAlt,
+  faImage,
+  faVideo,
+  faMusic,
+  faCloudSun,
+  faBold,
+  faItalic,
+  faHeading,
+  faListUl,
+  faListOl,
+  faQuoteLeft
 } from '@fortawesome/free-solid-svg-icons';
 
 // 注册所需的图标
@@ -36,7 +52,20 @@ library.add(
   faFileAlt,
   faBox,
   faEye,
-  faEyeSlash
+  faEyeSlash,
+  faTags,
+  faUsers,
+  faMapMarkerAlt,
+  faImage,
+  faVideo,
+  faMusic,
+  faCloudSun,
+  faBold,
+  faItalic,
+  faHeading,
+  faListUl,
+  faListOl,
+  faQuoteLeft
 );
 
 const app = createApp(App);

@@ -2,7 +2,7 @@
   <Transition name="toast">
     <div v-if="visible" class="toast-container" :class="type">
       <div class="toast-content">
-        <span class="toast-icon">{{ type === 'success' ? '✓' : 'ℹ' }}</span>
+        <span class="toast-icon">{{ type === 'success' ? '✓' : '✗' }}</span>
         <span class="toast-message">{{ message }}</span>
       </div>
     </div>
@@ -65,7 +65,7 @@ watch(() => props.visible, (newValue) => {
 }
 
 .toast-container.error {
-  background: linear-gradient(135deg, #2196F3 0%, #42A5F5 100%);
+  background: linear-gradient(135deg, #F44336 0%, #E57373 100%);
   color: white;
 }
 

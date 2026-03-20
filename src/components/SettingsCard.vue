@@ -21,40 +21,42 @@
         <div class="settings-section">
           <h4>功能开关</h4>
           <div class="settings-group">
-            <div class="setting-item">
+            <div class="setting-item ai-analysis-toggle">
               <label>AI 分析</label>
               <label class="switch">
                 <input type="checkbox" v-model="settings.features.aiAnalytics" class="checkbox">
                 <div class="slider"></div>
               </label>
             </div>
-            <div class="setting-item">
-              <label>智能标签生成</label>
-              <label class="switch">
-                <input type="checkbox" v-model="settings.features.smartLabelGeneration" class="checkbox">
-                <div class="slider"></div>
-              </label>
-            </div>
-            <div class="setting-item">
-              <label>实体标签生成</label>
-              <label class="switch">
-                <input type="checkbox" v-model="settings.features.entityLabelGeneration" class="checkbox">
-                <div class="slider"></div>
-              </label>
-            </div>
-            <div class="setting-item">
-              <label>位置标记</label>
-              <label class="switch">
-                <input type="checkbox" v-model="settings.features.locationMarking" class="checkbox">
-                <div class="slider"></div>
-              </label>
-            </div>
-            <div class="setting-item">
-              <label>天气识别</label>
-              <label class="switch">
-                <input type="checkbox" v-model="settings.features.weatherIdentification" class="checkbox">
-                <div class="slider"></div>
-              </label>
+            <div class="ai-features-group">
+              <div class="setting-item">
+                <label>智能标签生成</label>
+                <label class="switch">
+                  <input type="checkbox" v-model="settings.features.smartLabelGeneration" class="checkbox" :disabled="!settings.features.aiAnalytics">
+                  <div class="slider"></div>
+                </label>
+              </div>
+              <div class="setting-item">
+                <label>实体标签生成</label>
+                <label class="switch">
+                  <input type="checkbox" v-model="settings.features.entityLabelGeneration" class="checkbox" :disabled="!settings.features.aiAnalytics">
+                  <div class="slider"></div>
+                </label>
+              </div>
+              <div class="setting-item">
+                <label>位置标记</label>
+                <label class="switch">
+                  <input type="checkbox" v-model="settings.features.locationMarking" class="checkbox" :disabled="!settings.features.aiAnalytics">
+                  <div class="slider"></div>
+                </label>
+              </div>
+              <div class="setting-item">
+                <label>天气识别</label>
+                <label class="switch">
+                  <input type="checkbox" v-model="settings.features.weatherIdentification" class="checkbox" :disabled="!settings.features.aiAnalytics">
+                  <div class="slider"></div>
+                </label>
+              </div>
             </div>
           </div>
         </div>
@@ -375,6 +377,19 @@ watch(genderDisplay, (newValue) => {
 });
 
 /**
+ * 监听 AI 分析开关变化，控制其他子开关
+ */
+watch(() => settings.value.features.aiAnalytics, (newValue) => {
+  if (!newValue) {
+    // 关闭 AI 分析时，自动关闭所有相关功能
+    settings.value.features.smartLabelGeneration = false;
+    settings.value.features.entityLabelGeneration = false;
+    settings.value.features.locationMarking = false;
+    settings.value.features.weatherIdentification = false;
+  }
+});
+
+/**
  * 从 API 获取用户设置
  */
 const fetchUserSettings = async () => {
@@ -409,16 +424,16 @@ const saveSettings = async () => {
     // 检查响应状态
     if (response.data && response.data.code === '200') {
       // 保存成功
-      emit('show-toast', response.data.message || '设置保存成功', 'success');
+      emit('show-toast', response.data.message, 'success');
       close();
     } else {
       // 保存失败，显示错误信息
-      emit('show-toast', response.data?.message || '保存设置失败', 'error');
+      emit('show-toast', response.data?.message, 'error');
     }
   } catch (error) {
     console.error('保存设置失败:', error);
     // 请求异常，显示错误信息
-    emit('show-toast', '保存设置失败: ' + (error.response?.data?.message || error.message || '网络错误'), 'error');
+    emit('show-toast', error.response?.data?.message || error.message || '网络错误', 'error');
   }
 };
 
@@ -553,6 +568,49 @@ const close = () => {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* AI 分析总开关样式 */
+.ai-analysis-toggle {
+  font-weight: 600;
+  border-bottom: 1px solid #E0E0E0;
+  padding-bottom: 12px;
+  margin-bottom: 8px;
+}
+
+.ai-analysis-toggle label:first-child {
+  color: #333;
+  font-weight: 600;
+}
+
+/* AI 子功能组样式 */
+.ai-features-group {
+  margin-left: 20px;
+  border-left: 3px solid #E0E0E0;
+  padding-left: 16px;
+  gap: 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 禁用状态的开关样式 */
+.setting-item input:disabled ~ .slider {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.setting-item input:disabled ~ .slider::before {
+  background-color: #E0E0E0;
+  box-shadow: 0 0 5px 1px rgba(0, 0, 0, 0.1);
+}
+
+.setting-item input:disabled ~ .slider:hover {
+  border-color: transparent;
+  background-color: lightgray;
+}
+
+.setting-item input:disabled ~ .slider:hover::before {
+  transform: translateX(-30px);
 }
 
 .setting-item {

@@ -44,12 +44,18 @@ const toggleFab = () => {
   isOpen.value = !isOpen.value;
 };
 
+const emit = defineEmits(['open-markdown']);
+
 /**
  * 处理选项点击
  */
 const handleOptionClick = (option) => {
   console.log('Clicked option:', option.label);
   isOpen.value = false;
+  
+  if (option.id === 1) {
+    emit('open-markdown');
+  }
 };
 
 /**
