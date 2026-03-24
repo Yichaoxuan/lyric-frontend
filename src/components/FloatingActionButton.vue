@@ -33,8 +33,9 @@ const isOpen = ref(false);
 // 选项配置
 const options = [
   { id: 1, label: 'Markdown', icon: 'file-alt' },
-  { id: 2, label: '草稿箱', icon: 'box' },
-  { id: 3, label: '回收站', icon: 'trash-alt' }
+  { id: 2, label: '富文本', icon: 'edit' },
+  { id: 3, label: '草稿箱', icon: 'box' },
+  { id: 4, label: '回收站', icon: 'trash-alt' }
 ];
 
 /**
@@ -44,7 +45,7 @@ const toggleFab = () => {
   isOpen.value = !isOpen.value;
 };
 
-const emit = defineEmits(['open-markdown']);
+const emit = defineEmits(['open-markdown', 'open-rich-text', 'open-draftbox', 'open-trashbox']);
 
 /**
  * 处理选项点击
@@ -55,6 +56,12 @@ const handleOptionClick = (option) => {
   
   if (option.id === 1) {
     emit('open-markdown');
+  } else if (option.id === 2) {
+    emit('open-rich-text');
+  } else if (option.id === 3) {
+    emit('open-draftbox');
+  } else if (option.id === 4) {
+    emit('open-trashbox');
   }
 };
 
@@ -62,8 +69,8 @@ const handleOptionClick = (option) => {
  * 计算包装器的位置样式（扇形分布）
  */
 const getWrapperStyle = (index) => {
-  const radius = 85; // 半径
-  const totalAngle = 90; // 总角度 90 度
+  const radius = 95; // 半径
+  const totalAngle = 95; // 总角度 90 度
   const startAngle = 180; // 起始角度（从正左方开始，逆时针）
   const angleStep = totalAngle / (options.length - 1); // 每个选项之间的角度间隔
   const angle = startAngle + (index * angleStep);

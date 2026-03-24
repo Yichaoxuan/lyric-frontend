@@ -239,6 +239,19 @@
               >
             </div>
             <div class="setting-item">
+              <label>百度地图前端渲染密钥</label>
+              <div class="password-input-wrapper">
+                <input 
+                  :type="showPassword.baiduMapFrontendKey ? 'text' : 'password'"
+                  v-model="settings.api.baiduMapFrontendKey"
+                  placeholder="百度地图前端渲染 AK"
+                >
+                <button class="toggle-password-btn" @click="togglePassword('baiduMapFrontendKey')">
+                  <font-awesome-icon :icon="['fas', showPassword.baiduMapFrontendKey ? 'eye-slash' : 'eye']" />
+                </button>
+              </div>
+            </div>
+            <div class="setting-item">
               <label>天气 API 密钥</label>
               <div class="password-input-wrapper">
                 <input 
@@ -299,6 +312,7 @@ const showPassword = ref({
   aiLLMApiKey: false,
   baiduNlpApiKey: false,
   baiduMapApiKey: false,
+  baiduMapFrontendKey: false,
   weatherApiKey: false
 });
 
@@ -343,6 +357,7 @@ const settings = ref({
     hanlpApiKey: '',
     baiduMapApiKey: '',
     baiduMapApiHost: '',
+    baiduMapFrontendKey: '',
     weatherApiKey: '',
     weatherApiHost: '',
     emojiApiKey: ''

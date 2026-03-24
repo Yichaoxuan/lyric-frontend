@@ -1,9 +1,12 @@
 <template>
-  <div class="diary-summary-card">
+  <div class="diary-summary-card" :style="positionStyle" @click.stop="handleCardClick">
     <!-- 胶囊模式显示 -->
     <div class="capsule-view">
       <i :class="getWeatherIconClass()"></i>
       <span class="capsule-title">{{ diary.title }}</span>
+      <button class="delete-btn" @click.stop="handleDelete" title="删除">
+        <font-awesome-icon :icon="['fas', 'trash-alt']" />
+      </button>
     </div>
     
     <!-- 卡片模式显示 -->
@@ -13,6 +16,9 @@
         <div class="header-top">
           <i :class="getWeatherIconClass()"></i>
           <h3 class="diary-title">{{ diary.title }}</h3>
+          <button class="delete-btn" @click.stop="handleDelete" title="删除">
+            <font-awesome-icon :icon="['fas', 'trash-alt']" />
+          </button>
         </div>
         <div class="header-bottom">
           <span class="diary-date">{{ diary.diaryDate }}</span>
@@ -58,15 +64,50 @@
 </template>
 
 <script setup>
-import { defineProps } from 'vue';
+import { defineProps, computed } from 'vue';
 
 // 定义组件属性
 const props = defineProps({
   diary: {
     type: Object,
     required: true
+  },
+  position: {
+    type: Object,
+    default: () => ({ x: 0, y: 0 })
   }
 });
+
+// 计算位置样式
+// 坐标原点 (0, 0) 在坐标轴中心
+// y 轴正方向向上，负方向向下
+const positionStyle = computed(() => {
+  const { x, y } = props.position;
+  // 将坐标转换为 CSS 位置
+  // x 轴：从中心向右为正
+  // y 轴：从中心向上为正（CSS 中需要取反）
+  return {
+    left: `calc(50% + ${x}px)`,
+    top: `calc(50% - ${y}px)`
+  };
+});
+
+// 定义事件
+const emit = defineEmits(['delete', 'edit', 'view']);
+
+/**
+ * 处理删除操作
+ */
+const handleDelete = () => {
+  emit('delete', props.diary.id);
+};
+
+/**
+ * 处理卡片点击
+ */
+const handleCardClick = () => {
+  emit('view', props.diary);
+};
 
 /**
  * 获取天气图标类名（使用QWeather Icons）
@@ -85,14 +126,7 @@ const getWeatherIconClass = () => {
  * 获取情绪图标（从后端获取）
  */
 const getMoodIcon = () => {
-  const tags = props.diary.tags || [];
-  const moodTags = tags.filter(tag => tag.tagType === 'MOOD');
-  
-  if (moodTags.length > 0) {
-    return moodTags[0].icon || '😐';
-  }
-  
-  const score = props.diary.emotionScore || 0;
+  const score = props.diary.emotionalLevel || 0;
   if (score > 1) return '😊';
   if (score > 0) return '😐';
   if (score > -1) return '😕';
@@ -103,13 +137,7 @@ const getMoodIcon = () => {
  * 获取情绪分数
  */
 const getEmotionScore = () => {
-  const tags = props.diary.tags || [];
-  const moodTags = tags.filter(tag => tag.tagType === 'MOOD');
-  
-  if (moodTags.length > 0) {
-    return moodTags[0].level || 0;
-  }
-  return props.diary.emotionScore || 0;
+  return props.diary.emotionalLevel || 0;
 };
 
 /**
@@ -177,14 +205,13 @@ const getLocationName = () => {
 
 <style scoped>
 .diary-summary-card {
-  position: relative;
+  position: absolute;
   background: white;
   border-radius: 50px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
   padding: 12px 20px;
   width: fit-content;
   max-width: 300px;
-  margin-right: 16px;
   transition: all 0.3s ease;
   cursor: pointer;
   overflow: hidden;
@@ -192,6 +219,7 @@ const getLocationName = () => {
   display: flex;
   align-items: center;
   transform-origin: center;
+  transform: translate(-50%, -50%);
 }
 
 .diary-summary-card:hover {
@@ -199,7 +227,8 @@ const getLocationName = () => {
   width: 300px;
   border-radius: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  transform: scale(1.05);
+  transform: translate(-50%, -50%) scale(1.05);
+  z-index: 100;
 }
 
 /* 胶囊视图 */
@@ -382,5 +411,89 @@ const getLocationName = () => {
   padding: 2px 8px;
   border-radius: 12px;
   white-space: nowrap;
+}
+
+/* 删除按钮样式 */
+.delete-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  color: #999;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.delete-btn:hover {
+  background: rgba(244, 67, 54, 0.1);
+  color: #f44336;
+  transform: scale(1.1);
+}
+
+/* 胶囊视图中的删除按钮 */
+.capsule-view .delete-btn {
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  transform: scale(0.8);
+}
+
+.diary-summary-card:hover .capsule-view .delete-btn {
+  opacity: 0;
+}
+
+/* 卡片视图中的删除按钮 */
+.card-view .delete-btn {
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  transform: scale(0.8);
+}
+
+.diary-summary-card:hover .card-view .delete-btn {
+  opacity: 1;
+  transform: scale(1);
+  transition-delay: 0.2s;
+}
+
+/* 调整标题区域的布局 */
+.header-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  justify-content: space-between;
+}
+
+.header-top h3.diary-title {
+  flex: 1;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 调整胶囊视图的布局 */
+.capsule-view {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  transition: opacity 0.3s ease;
+  justify-content: space-between;
+}
+
+.capsule-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>

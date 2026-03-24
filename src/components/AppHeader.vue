@@ -23,7 +23,7 @@
     
     <!-- 右侧：按钮组 -->
     <div class="header-right">
-      <button class="header-btn" @click="scrollToToday">
+      <button class="header-btn" @click="handleScrollToToday">
         <font-awesome-icon :icon="['fas', 'sun']" />
         <span>今天</span>
       </button>
@@ -42,7 +42,7 @@ import { ref, computed } from 'vue';
 import { useDiaryStore } from '../store/diary';
 
 // 定义事件
-const emit = defineEmits(['open-settings']);
+const emit = defineEmits(['open-settings', 'scroll-to-today']);
 
 // 获取日记状态
 const diaryStore = useDiaryStore();
@@ -61,8 +61,8 @@ const toggleViewMode = () => {
 /**
  * 滚动到今天
  */
-const scrollToToday = () => {
-  console.log('Scroll to today');
+const handleScrollToToday = () => {
+  emit('scroll-to-today');
 };
 
 /**

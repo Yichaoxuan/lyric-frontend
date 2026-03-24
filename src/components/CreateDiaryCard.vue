@@ -17,63 +17,51 @@
           type="text" 
           placeholder="今天发生了什么？"
           class="title-input"
+          :readonly="isViewMode"
         />
         
-        <div class="editor-toolbar">
-          <div class="toolbar-group">
-            <button class="toolbar-btn" title="加粗" @click="insertFormat('bold')">
-              <font-awesome-icon :icon="['fas', 'bold']" />
-            </button>
-            <button class="toolbar-btn" title="斜体" @click="insertFormat('italic')">
-              <font-awesome-icon :icon="['fas', 'italic']" />
-            </button>
-            <button class="toolbar-btn" title="标题" @click="insertFormat('heading')">
-              <font-awesome-icon :icon="['fas', 'heading']" />
-            </button>
-          </div>
-          
-          <div class="toolbar-divider"></div>
-          
-          <div class="toolbar-group">
-            <button class="toolbar-btn" title="无序列表" @click="insertFormat('list')">
-              <font-awesome-icon :icon="['fas', 'list-ul']" />
-            </button>
-            <button class="toolbar-btn" title="有序列表" @click="insertFormat('ordered-list')">
-              <font-awesome-icon :icon="['fas', 'list-ol']" />
-            </button>
-            <button class="toolbar-btn" title="引用" @click="insertFormat('quote')">
-              <font-awesome-icon :icon="['fas', 'quote-left']" />
-            </button>
-          </div>
-          
-          <div class="toolbar-divider"></div>
-          
-          <div class="toolbar-group">
-            <button class="toolbar-btn" title="添加图片">
-              <font-awesome-icon :icon="['fas', 'image']" />
-            </button>
-            <button class="toolbar-btn" title="添加视频">
-              <font-awesome-icon :icon="['fas', 'video']" />
-            </button>
-            <button class="toolbar-btn" title="添加音频">
-              <font-awesome-icon :icon="['fas', 'music']" />
-            </button>
-          </div>
-        </div>
-        
-        <textarea 
-          v-model="diary.content" 
-          placeholder="写下你的想法..."
+        <!-- Markdown 编辑器 -->
+        <md-editor
+          v-if="props.contentFormat === 'MARKDOWN'"
+          v-model="diary.content"
+          :toolbars="toolbars"
+          :preview="true"
+          :previewOnly="isViewMode"
+          :readOnly="isViewMode"
+          :theme="'light'"
+          :language="'zh-CN'"
+          :placeholder="'写下你的想法...'"
           class="content-editor"
-          rows="12"
-        ></textarea>
+          @onUploadImg="onUploadImg"
+        />
+        
+        <!-- 富文本编辑器 -->
+        <div
+          v-else
+          :contenteditable="!isViewMode"
+          class="rich-text-editor"
+          :placeholder="'写下你的想法...'"
+          @input="updateRichTextContent"
+          ref="richTextEditor"
+        ></div>
       </div>
       
       <div class="card-footer">
         <div class="word-count">{{ wordCount }} 字</div>
-        <div class="button-group">
+        <div class="button-group" v-if="!isViewMode">
           <button class="btn btn-secondary" @click="handleClose">取消</button>
+          <button class="btn btn-draft" @click="handleSaveDraft">保存草稿</button>
           <button class="btn btn-primary" @click="handleSave">保存</button>
+        </div>
+        <div class="button-group" v-else>
+          <button class="btn btn-danger" @click="handleDelete">
+            <font-awesome-icon :icon="['fas', 'trash-alt']" />
+            删除
+          </button>
+          <button class="btn btn-primary" @click="handleEdit">
+            <font-awesome-icon :icon="['fas', 'edit']" />
+            修改
+          </button>
         </div>
       </div>
     </div>
@@ -82,15 +70,52 @@
 
 <script setup>
 import { ref, watch, computed } from 'vue';
+import axios from 'axios';
+import { MdEditor } from 'md-editor-v3';
+import 'md-editor-v3/lib/style.css';
 
 const props = defineProps({
   visible: {
     type: Boolean,
     default: false
+  },
+  draft: {
+    type: Object,
+    default: null
+  },
+  contentFormat: {
+    type: String,
+    default: 'MARKDOWN'
+  },
+  isViewMode: {
+    type: Boolean,
+    default: false
   }
 });
 
-const emit = defineEmits(['close', 'save']);
+const emit = defineEmits(['close', 'save', 'delete', 'edit']);
+
+const draftId = ref(null);
+const richTextEditor = ref(null);
+
+const toolbars = [
+  'bold',
+  'underline',
+  'italic',
+  'strikeThrough',
+  'sub',
+  'sup',
+  'quote',
+  'unorderedList',
+  'orderedList',
+  'codeRow',
+  'code',
+  'link',
+  'image',
+  'table',
+  'preview',
+  'fullscreen'
+];
 
 const diary = ref({
   title: '',
@@ -112,61 +137,101 @@ const wordCount = computed(() => {
   return diary.value.content.length;
 });
 
-const insertFormat = (type) => {
-  const textarea = document.querySelector('.content-editor');
-  const start = textarea.selectionStart;
-  const end = textarea.selectionEnd;
-  const selectedText = diary.value.content.substring(start, end);
-  
-  let formatText = '';
-  let cursorOffset = 0;
-  
-  switch (type) {
-    case 'bold':
-      formatText = `**${selectedText || '粗体文本'}**`;
-      cursorOffset = selectedText ? formatText.length : 2;
-      break;
-    case 'italic':
-      formatText = `*${selectedText || '斜体文本'}*`;
-      cursorOffset = selectedText ? formatText.length : 1;
-      break;
-    case 'heading':
-      formatText = `## ${selectedText || '标题'}`;
-      cursorOffset = selectedText ? formatText.length : 3;
-      break;
-    case 'list':
-      formatText = `- ${selectedText || '列表项'}`;
-      cursorOffset = selectedText ? formatText.length : 2;
-      break;
-    case 'ordered-list':
-      formatText = `1. ${selectedText || '列表项'}`;
-      cursorOffset = selectedText ? formatText.length : 3;
-      break;
-    case 'quote':
-      formatText = `> ${selectedText || '引用文本'}`;
-      cursorOffset = selectedText ? formatText.length : 2;
-      break;
+/**
+ * 更新富文本编辑器内容
+ */
+const updateRichTextContent = () => {
+  if (richTextEditor.value) {
+    diary.value.content = richTextEditor.value.innerHTML;
   }
-  
-  diary.value.content = 
-    diary.value.content.substring(0, start) + 
-    formatText + 
-    diary.value.content.substring(end);
-  
-  setTimeout(() => {
-    textarea.focus();
-    const newPosition = start + cursorOffset;
-    textarea.setSelectionRange(newPosition, newPosition);
-  }, 0);
 };
 
-watch(() => props.visible, (newVal) => {
+
+
+const onUploadImg = async (files, callback) => {
+  const res = await Promise.all(
+    files.map((file) => {
+      return new Promise((rev, rej) => {
+        console.log('正在上传图片:', file.name);
+
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('diaryId', draftId.value || 0);
+        formData.append('type', 'JPEG');
+
+        axios
+          .post('/file/upload', formData, {
+            headers: {
+              'Content-Type': 'multipart/form-data'
+            }
+          })
+          .then((res) => {
+            console.log('图片上传成功:', res.data);
+            if (res.data && res.data.data) {
+              rev(res.data.data.filePath);
+            } else {
+              rej('上传失败');
+            }
+          })
+          .catch((err) => {
+            console.error('图片上传失败:', err);
+            rej(err);
+          });
+      });
+    })
+  );
+
+  callback(res);
+};
+
+watch(() => props.visible, async (newVal) => {
   if (newVal) {
-    diary.value = {
-      title: '',
-      diaryDate: new Date().toISOString().split('T')[0],
-      content: ''
-    };
+    if (props.draft) {
+      // 编辑草稿模式
+      console.log('正在加载草稿:', props.draft.id);
+      diary.value = {
+        title: props.draft.title || '',
+        diaryDate: props.draft.diaryDate || new Date().toISOString().split('T')[0],
+        content: props.draft.content || ''
+      };
+      draftId.value = props.draft.id;
+      console.log('草稿加载成功，ID:', draftId.value);
+      
+      // 如果是富文本模式，需要将内容设置到编辑器中
+      if (props.draft.contentFormat === 'RICH_TEXT' && richTextEditor.value) {
+        setTimeout(() => {
+          richTextEditor.value.innerHTML = diary.value.content;
+        }, 100);
+      }
+    } else {
+      // 新建日记模式
+      diary.value = {
+        title: '',
+        diaryDate: new Date().toISOString().split('T')[0],
+        content: ''
+      };
+      
+      console.log('正在创建草稿...');
+      try {
+        const response = await axios.post('/diary/createDraft', null, {
+          params: {
+            contentType: 'DIARY',
+            contentFormat: props.contentFormat
+          }
+        });
+        
+        console.log('创建草稿响应:', response.data);
+        
+        if (response.data && response.data.code === '200') {
+          draftId.value = response.data.data;
+          console.log('草稿创建成功，ID:', draftId.value);
+        } else {
+          console.error('创建草稿失败:', response.data.message);
+        }
+      } catch (error) {
+        console.error('创建草稿失败:', error);
+      }
+    }
   }
 });
 
@@ -174,7 +239,17 @@ const handleClose = () => {
   emit('close');
 };
 
-const handleSave = () => {
+const handleDelete = () => {
+  if (props.draft && props.draft.id) {
+    emit('delete', props.draft.id);
+  }
+};
+
+const handleEdit = () => {
+  emit('edit');
+};
+
+const handleSave = async () => {
   if (!diary.value.title.trim()) {
     alert('请输入日记标题');
     return;
@@ -184,7 +259,70 @@ const handleSave = () => {
     return;
   }
   
-  emit('save', { ...diary.value });
+  if (!draftId.value) {
+    alert('草稿未创建，请稍后再试');
+    return;
+  }
+  
+  try {
+    const diaryData = {
+      id: draftId.value,
+      title: diary.value.title,
+      content: diary.value.content,
+      diaryDate: diary.value.diaryDate,
+      contentType: 'DIARY',
+      contentFormat: props.contentFormat,
+      isDraft: 0,
+      wordCount: diary.value.content.length
+    };
+    
+    console.log('正在保存日记...');
+    const response = await axios.post('/diary/saveDiary', diaryData);
+    
+    console.log('保存日记响应:', response.data);
+    
+    if (response.data && response.data.code === '200') {
+      alert('日记保存成功');
+      emit('close');
+    } else {
+      alert('保存日记失败: ' + (response.data.message || '未知错误'));
+    }
+  } catch (error) {
+    console.error('保存日记失败:', error);
+    alert('保存日记失败，请重试');
+  }
+};
+
+const handleSaveDraft = async () => {
+  console.log('正在保存草稿...');
+  
+  if (!draftId.value) {
+    alert('草稿未创建，请稍后再试');
+    return;
+  }
+  
+  try {
+    const diaryData = {
+      id: draftId.value,
+      title: diary.value.title || '未命名草稿',
+      content: diary.value.content,
+      diaryDate: diary.value.diaryDate,
+      contentFormat: props.contentFormat
+    };
+    
+    const saveResponse = await axios.post('/diary/updateDraft', diaryData);
+    
+    console.log('保存草稿响应:', saveResponse.data);
+    
+    if (saveResponse.data && saveResponse.data.code === '200') {
+      alert('草稿保存成功');
+    } else {
+      alert('保存草稿失败: ' + (saveResponse.data.message || '未知错误'));
+    }
+  } catch (error) {
+    console.error('保存草稿失败:', error);
+    alert('保存草稿失败，请重试');
+  }
 };
 </script>
 
@@ -312,53 +450,7 @@ const handleSave = () => {
   outline: none;
 }
 
-.editor-toolbar {
-  display: flex;
-  gap: 8px;
-  padding: 12px;
-  background: #f8f8f8;
-  border-radius: 12px;
-  flex-wrap: wrap;
-  align-items: center;
-}
 
-.toolbar-group {
-  display: flex;
-  gap: 6px;
-}
-
-.toolbar-divider {
-  width: 1px;
-  height: 24px;
-  background: #e0e0e0;
-  margin: 0 4px;
-}
-
-.toolbar-btn {
-  width: 40px;
-  height: 40px;
-  border: none;
-  background: white;
-  border-radius: 10px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  color: #666;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-}
-
-.toolbar-btn:hover {
-  background: #2A9D8F;
-  color: white;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(42, 157, 143, 0.2);
-}
-
-.toolbar-btn font-awesome-icon {
-  font-size: 16px;
-}
 
 .content-editor {
   width: 100%;
@@ -378,6 +470,32 @@ const handleSave = () => {
 
 .content-editor:focus {
   outline: none;
+}
+
+/* 富文本编辑器样式 */
+.rich-text-editor {
+  width: 100%;
+  min-height: 300px;
+  padding: 16px;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  font-size: 16px;
+  line-height: 1.8;
+  transition: all 0.2s ease;
+  background: white;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  outline: none;
+}
+
+.rich-text-editor:focus {
+  border-color: #2A9D8F;
+  box-shadow: 0 0 0 2px rgba(42, 157, 143, 0.1);
+}
+
+.rich-text-editor:empty:before {
+  content: attr(placeholder);
+  color: #ccc;
+  pointer-events: none;
 }
 
 .card-footer {
@@ -427,6 +545,26 @@ const handleSave = () => {
   box-shadow: 0 6px 16px rgba(42, 157, 143, 0.3);
 }
 
+.btn-draft {
+  background: linear-gradient(135deg, #FFA726, #FB8C00);
+  color: white;
+}
+
+.btn-draft:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(255, 167, 38, 0.3);
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #EF5350, #E53935);
+  color: white;
+}
+
+.btn-danger:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(239, 83, 80, 0.3);
+}
+
 @media (max-width: 768px) {
   .create-diary-card {
     width: 95%;
@@ -445,13 +583,6 @@ const handleSave = () => {
     padding: 20px;
   }
   
-  .editor-toolbar {
-    gap: 6px;
-  }
-  
-  .toolbar-btn {
-    width: 36px;
-    height: 36px;
-  }
+
 }
 </style>

@@ -35,8 +35,14 @@ import {
   faHeading,
   faListUl,
   faListOl,
-  faQuoteLeft
+  faQuoteLeft,
+  faEdit
 } from '@fortawesome/free-solid-svg-icons';
+
+// 导入 regular 图标
+import {
+  faFileAlt as farFileAlt
+} from '@fortawesome/free-regular-svg-icons';
 
 // 注册所需的图标
 library.add(
@@ -65,7 +71,9 @@ library.add(
   faHeading,
   faListUl,
   faListOl,
-  faQuoteLeft
+  faQuoteLeft,
+  faEdit,
+  farFileAlt
 );
 
 const app = createApp(App);

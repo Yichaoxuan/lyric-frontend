@@ -4,6 +4,11 @@ import vue from '@vitejs/plugin-vue'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [vue()],
+  define: {
+    // 禁用 Vue DevTools 以避免连接错误
+    '__VUE_PROD_DEVTOOLS__': false,
+    '__VUE_OPTIONS_API__': true
+  },
   server: {
     host: '127.0.0.1',
     port: 3000,
@@ -30,6 +35,16 @@ export default defineConfig({
         secure: false
       },
       '/weather': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+        secure: false
+      },
+      '/file': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+        secure: false
+      },
+      '/uploads': {
         target: 'http://localhost:8080',
         changeOrigin: true,
         secure: false
