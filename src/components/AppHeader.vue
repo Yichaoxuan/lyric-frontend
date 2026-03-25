@@ -101,8 +101,7 @@ const collapseSearch = () => {
   align-items: center;
   justify-content: space-between;
   padding: 0 24px;
-  position: sticky;
-  top: 0;
+  width: 100%;
   z-index: 100;
 }
 

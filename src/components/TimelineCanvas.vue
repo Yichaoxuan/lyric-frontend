@@ -1,49 +1,62 @@
 <template>
-  <div class="timeline-box" ref="timelineBox" @mousedown="handleMouseDown" @mousemove="handleMouseMove" @mouseup="handleMouseUp" @mouseleave="handleMouseUp" @click="handleBackgroundClick">
-    <!-- 左上角年份显示 -->
-    <div class="year-label" :style="yearLabelStyle">
-      <div class="gregorian-year">{{ displayYear }}年</div>
-      <div class="era-year" v-if="displayEraName">{{ displayEraName }}</div>
-    </div>
-    
-    <!-- 坐标轴 -->
-    <div class="coordinate-system" :style="axisStyle">
-      <div class="x-axis"></div>
-      <div class="y-axis"></div>
-    </div>
-    
-    <!-- 日记胶囊容器 -->
-    <div class="diary-capsules-container" :style="containerStyle">
-      <DiarySummaryCard 
-        v-for="diary in diariesWithPosition" 
-        :key="diary.id" 
-        :diary="diary"
-        :position="diary.position"
-        @delete="$emit('delete', diary.id)"
-        @view="$emit('view-diary', diary)"
-      />
-    </div>
-    
-    <!-- 无日记时的创建入口胶囊 -->
-    <div 
-      v-if="!hasDiaries" 
-      class="create-entry-capsule"
-      @click.stop="handleEntryClick"
-    >
-      <div class="capsule-content">
-        <span class="capsule-text">创建第一篇日记</span>
+  <div class="timeline-page-container">
+    <div class="timeline-card">
+      <!-- 头部标题栏 -->
+      <div class="timeline-header">
+        <div class="gregorian-year">{{ displayYear }}年</div>
+        <div class="era-year" v-if="displayEraName">{{ displayEraName }}</div>
       </div>
       
-      <!-- 选择器弹窗 -->
-      <div class="editor-selector" v-if="isSelectorVisible" @click.stop>
-        <button class="selector-btn" @click.stop="openCreateDiary('MARKDOWN')">
-          <font-awesome-icon :icon="['fas', 'file-alt']" />
-          <span>Markdown</span>
-        </button>
-        <button class="selector-btn" @click.stop="openCreateDiary('RICH_TEXT')">
-          <font-awesome-icon :icon="['fas', 'pen-fancy']" />
-          <span>富文本</span>
-        </button>
+      <!-- 时间轴内容区 -->
+      <div 
+        class="timeline-content" 
+        ref="timelineBox" 
+        @mousedown="handleMouseDown" 
+        @mousemove="handleMouseMove" 
+        @mouseup="handleMouseUp" 
+        @mouseleave="handleMouseUp" 
+        @click="handleBackgroundClick"
+      >
+        <!-- 坐标轴 -->
+        <div class="coordinate-system" :style="axisStyle">
+          <div class="x-axis"></div>
+          <div class="y-axis"></div>
+        </div>
+        
+        <!-- 日记胶囊容器 -->
+        <div class="diary-capsules-container" :style="containerStyle">
+          <DiarySummaryCard 
+            v-for="diary in diariesWithPosition" 
+            :key="diary.id" 
+            :diary="diary"
+            :position="diary.position"
+            @delete="$emit('delete', diary.id)"
+            @view="$emit('view-diary', diary)"
+          />
+        </div>
+        
+        <!-- 无日记时的创建入口胶囊 -->
+        <div 
+          v-if="!hasDiaries" 
+          class="create-entry-capsule"
+          @click.stop="handleEntryClick"
+        >
+          <div class="capsule-content">
+            <span class="capsule-text">创建第一篇日记</span>
+          </div>
+          
+          <!-- 选择器弹窗 -->
+          <div class="editor-selector" v-if="isSelectorVisible" @click.stop>
+            <button class="selector-btn" @click.stop="openCreateDiary('MARKDOWN')">
+              <font-awesome-icon :icon="['fas', 'file-alt']" />
+              <span>Markdown</span>
+            </button>
+            <button class="selector-btn" @click.stop="openCreateDiary('RICH_TEXT')">
+              <font-awesome-icon :icon="['fas', 'pen-fancy']" />
+              <span>富文本</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -405,16 +418,6 @@ const containerStyle = computed(() => {
   };
 });
 
-// 年份标签样式（固定位置，不随滚动移动）
-const yearLabelStyle = computed(() => {
-  return {
-    position: 'absolute',
-    top: '10px',
-    left: '10px',
-    zIndex: 10
-  };
-});
-
 // 鼠标事件处理
 const handleMouseDown = (e) => {
   isDragging.value = true;
@@ -466,46 +469,93 @@ defineExpose({
 </script>
 
 <style scoped>
-.timeline-box {
-  flex: 1;
-  background-color: #E8F5E9;
-  border-radius: 12px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+.timeline-page-container {
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+  background-color: #f4f7f9;
   box-sizing: border-box;
-  overflow: visible;
-  position: relative;
-  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-/* 左上角年份标签 */
-.year-label {
+.timeline-card {
+  width: 100%;
+  height: 100%;
+  background: white;
+  border-radius: 28px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  pointer-events: none;
+  position: relative;
+}
+
+.timeline-header {
+  padding: 50px 60px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .gregorian-year {
-  font-size: 24px;
-  font-weight: 600;
-  color: #2E7D32;
-  line-height: 1.2;
+  font-size: 32px;
+  font-weight: 900;
+  color: #1e293b;
+  letter-spacing: -1px;
 }
 
 .era-year {
-  font-size: 12px;
-  color: #666;
+  font-size: 15px;
+  color: #94a3b8;
   font-weight: 400;
 }
 
-/* 坐标系 */
+/* 1. 修改内容区容器 */
+.timeline-content {
+  flex: 1;
+  position: relative;
+  /* 建议改为 hidden，防止胶囊滚动到卡片外面去 */
+  overflow: hidden; 
+  user-select: none;
+  /* 设置基础光标 */
+  cursor: move; 
+  cursor: grab;
+  /* 确保有一个透明背景，帮助浏览器捕获鼠标事件 */
+  background-color: transparent; 
+}
+
+/* 2. 激活状态下的抓取手势 */
+.timeline-content:active {
+  cursor: grabbing;
+}
+
+/* 3. 关键：确保最上层的容器也继承或显式声明光标 */
+.diary-capsules-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  transition: transform 0.1s ease-out;
+  
+  /* 显式声明，防止子元素覆盖导致的指针消失 */
+  cursor: inherit; 
+  /* 允许点击穿透到背景（如果需要的话），但这里我们需要它捕获拖拽，所以保持默认或设为 auto */
+  pointer-events: auto; 
+}
+
+/* 4. 坐标系（它在底层，且不应该干扰鼠标） */
 .coordinate-system {
   position: absolute;
   top: 50%;
   left: 50%;
   width: 100%;
   height: 100%;
-  pointer-events: none;
+  /* 确保坐标轴线不会拦截鼠标，让点击直接落在 content 或 container 上 */
+  pointer-events: none; 
   z-index: 0;
   transition: transform 0.1s ease-out;
 }
@@ -546,7 +596,7 @@ defineExpose({
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: white;
+  background: linear-gradient(160deg, #6a82fb 0%, #fc5c7d 100%);
   border-radius: 50px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
   padding: 16px 24px;
@@ -572,7 +622,7 @@ defineExpose({
 .capsule-text {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: white;
   white-space: nowrap;
   transition: opacity 0.3s ease;
 }

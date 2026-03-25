@@ -95,7 +95,7 @@ export function useCreateDiary(props, emit) {
           content: props.draft.content || ''
         };
         draftId.value = props.draft.id;
-        
+
         if (props.draft.contentFormat === 'RICH_TEXT' && richTextEditor.value) {
           setTimeout(() => {
             richTextEditor.value.innerHTML = diary.value.content;
@@ -107,7 +107,7 @@ export function useCreateDiary(props, emit) {
           diaryDate: new Date().toISOString().split('T')[0],
           content: ''
         };
-        
+
         console.log('正在创建草稿...');
         try {
           const response = await axios.post('/diary/createDraft', null, {
@@ -116,7 +116,7 @@ export function useCreateDiary(props, emit) {
               contentFormat: props.contentFormat
             }
           });
-          
+
           if (response.data && response.data.code === '200') {
             draftId.value = response.data.data;
           } else {
@@ -152,12 +152,12 @@ export function useCreateDiary(props, emit) {
       alert('请输入日记内容');
       return;
     }
-    
+
     if (!draftId.value) {
       alert('草稿未创建，请稍后再试');
       return;
     }
-    
+
     try {
       const diaryData = {
         id: draftId.value,
@@ -165,13 +165,11 @@ export function useCreateDiary(props, emit) {
         content: diary.value.content,
         diaryDate: diary.value.diaryDate,
         contentType: 'DIARY',
-        contentFormat: props.contentFormat,
-        isDraft: 0,
-        wordCount: diary.value.content.length
+        contentFormat: props.contentFormat
       };
-      
-      const response = await axios.post('/diary/saveDiary', diaryData);
-      
+
+      const response = await axios.post('/diary/updateDiaryFromDraft', diaryData);
+
       if (response.data && response.data.code === '200') {
         alert('日记保存成功');
         emit('close');
@@ -186,12 +184,12 @@ export function useCreateDiary(props, emit) {
 
   const handleSaveDraft = async () => {
     console.log('正在保存草稿...');
-    
+
     if (!draftId.value) {
       alert('草稿未创建，请稍后再试');
       return;
     }
-    
+
     try {
       const diaryData = {
         id: draftId.value,
@@ -200,9 +198,9 @@ export function useCreateDiary(props, emit) {
         diaryDate: diary.value.diaryDate,
         contentFormat: props.contentFormat
       };
-      
+
       const saveResponse = await axios.post('/diary/updateDraft', diaryData);
-      
+
       if (saveResponse.data && saveResponse.data.code === '200') {
         alert('草稿保存成功');
       } else {

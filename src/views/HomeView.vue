@@ -1,23 +1,28 @@
 <template>
   <div class="home-view">
     <!-- 顶部导航栏 -->
-    <AppHeader @open-settings="openSettings" @scroll-to-today="scrollToToday" />
+    <header class="top-navbar">
+      <AppHeader @open-settings="openSettings" @scroll-to-today="scrollToToday" />
+    </header>
     
-    <!-- 条件渲染：根据视图模式显示不同内容 -->
-    <template v-if="viewMode === 'timeline'">
-      <!-- 生命线盒子 -->
-      <TimelineCanvas 
-        ref="timelineCanvasRef"
-        :diaries="diaries"
-        @delete="handleDeleteDiary"
-        @open-create-diary="openCreateDiary"
-        @view-diary="viewDiary"
-      />
-    </template>
-    <template v-else-if="viewMode === 'calendar'">
-      <!-- 日历视图 -->
-      <CalendarView />
-    </template>
+    <!-- 主内容区 -->
+    <main class="main-content">
+      <!-- 条件渲染：根据视图模式显示不同内容 -->
+      <template v-if="viewMode === 'timeline'">
+        <!-- 生命线盒子 -->
+        <TimelineCanvas 
+          ref="timelineCanvasRef"
+          :diaries="diaries"
+          @delete="handleDeleteDiary"
+          @open-create-diary="openCreateDiary"
+          @view-diary="viewDiary"
+        />
+      </template>
+      <template v-else-if="viewMode === 'calendar'">
+        <!-- 日历视图 -->
+        <CalendarView />
+      </template>
+    </main>
     
     <!-- 底部诗词栏 -->
     <AppFooter />
@@ -388,15 +393,21 @@ onMounted(() => {
 
 <style scoped>
 .home-view {
-  min-height: 100vh;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  padding: 20px;
-  gap: 20px;
-  box-sizing: border-box;
   overflow: hidden;
 }
 
+.top-navbar {
+  flex: 0 0 auto;
+  width: 100%;
+}
 
+.main-content {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
 </style>

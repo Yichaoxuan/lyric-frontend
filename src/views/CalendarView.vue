@@ -31,12 +31,14 @@
                 :class="{
                   'empty': day.isEmpty,
                   'today': day.isToday,
-                  'selected': selectedDate === day.date
+                  'selected': selectedDate === day.date,
+                  'has-diary': day.hasDiary
                 }"
                 @click="handleDayClick(day)"
               >
                 <span class="day-solar">{{ day.day }}</span>
                 <span class="day-lunar">{{ day.lunar }}</span>
+                <span v-if="day.hasDiary" class="diary-indicator"></span>
               </span>
             </div>
           </div>
@@ -59,19 +61,108 @@
         </div>
 
         <div v-else-if="selectedDiaries.length > 0" class="diary-article-container">
-          <article v-for="diary in selectedDiaries" :key="diary.id" class="diary-article">
-            <h1 class="article-title">{{ diary.title || '无标题日记' }}</h1>
-
-            <div class="article-meta">
-              <span class="meta-item">🕒 {{ formatDateTime(diary.writingStartTime) }}</span>
-              <span class="meta-item">🏷️ {{ getContentTypeName(diary.contentType) }}</span>
-              <span class="meta-item" v-if="diary.wordCount">📝 {{ diary.wordCount }} 字</span>
+          <!-- 日记列表模式：只有在多篇日记且未选择具体日记时显示 -->
+          <div v-if="!selectedDiaryId && selectedDiaries.length > 1" class="diary-list">
+            <div 
+              v-for="diary in selectedDiaries" 
+              :key="diary.id" 
+              class="diary-list-item"
+              @click="selectDiary(diary.id)"
+            >
+              <div class="diary-list-header">
+                <h3 class="diary-list-title">{{ diary.title || '无标题日记' }}</h3>
+                <span class="diary-list-toggle">
+                  <font-awesome-icon :icon="['fas', 'chevron-right']" />
+                </span>
+              </div>
+              <div class="diary-list-meta">
+                <span class="meta-item compact">
+                  <font-awesome-icon :icon="getEditorIcon(diary.contentType)" />
+                  {{ getContentTypeName(diary.contentType) }}
+                </span>
+                <span class="meta-item compact" v-if="diary.wordCount">
+                  <font-awesome-icon :icon="['fas', 'file-word']" />
+                  {{ diary.wordCount }} 字
+                </span>
+                <span class="meta-item compact emotion-level" v-if="diary.emotionalLevel">
+                  <span class="emotion-dots">{{ getEmotionDots(diary.emotionalLevel) }}</span>
+                </span>
+              </div>
             </div>
+          </div>
+          
+          <!-- 日记详情模式：已选择日记或只有一篇日记时显示 -->
+          <div v-else class="diary-detail">
+            <button v-if="selectedDiaries.length > 1" class="back-btn" @click="backToDiaryList">
+              <font-awesome-icon :icon="['fas', 'arrow-left']" />
+              <span>返回列表</span>
+            </button>
+            
+            <article class="diary-article">
+              <h1 class="article-title">{{ currentDiary?.title || '无标题日记' }}</h1>
 
-            <div class="article-content">
-              {{ diary.content }}
-            </div>
-          </article>
+              <div class="article-meta">
+                <!-- 编辑器类型 -->
+                <span class="meta-item" :title="getContentTypeName(currentDiary?.contentType)">
+                  <font-awesome-icon :icon="getEditorIcon(currentDiary?.contentType)" />
+                  {{ getContentTypeName(currentDiary?.contentType) }}
+                </span>
+                
+                <!-- 字数 -->
+                <span class="meta-item" v-if="currentDiary?.wordCount" title="字数">
+                  <font-awesome-icon :icon="['fas', 'file-word']" />
+                  {{ currentDiary.wordCount }} 字
+                </span>
+                
+                <!-- 写作时长 -->
+                <span class="meta-item" v-if="currentDiary?.writingDuration" :title="formatDuration(currentDiary?.writingDuration)">
+                  <font-awesome-icon :icon="['fas', 'hourglass-half']" />
+                  {{ formatDuration(currentDiary?.writingDuration) }}
+                </span>
+                
+                <!-- 图形化情绪等级 -->
+                <span class="meta-item emotion-level" v-if="currentDiary?.emotionalLevel" :title="getEmotionLabel(currentDiary?.emotionalLevel)">
+                  <span class="emotion-dots">{{ getEmotionDots(currentDiary?.emotionalLevel) }}</span>
+                  {{ getEmotionLabel(currentDiary?.emotionalLevel) }}
+                </span>
+                
+                <!-- 标签 -->
+                <span class="meta-item tags" v-if="currentDiary?.tags && currentDiary.tags.length > 0" title="标签">
+                  <font-awesome-icon :icon="['fas', 'tags']" />
+                  <span class="tag-list">
+                    <span 
+                      v-for="tag in currentDiary.tags.slice(0, 3)" 
+                      :key="tag.id"
+                      class="meta-tag"
+                      :style="{ backgroundColor: tag.color || getRandomColor(tag.id) }"
+                    >
+                      {{ tag.name }}
+                    </span>
+                    <span v-if="currentDiary.tags.length > 3" class="tag-more">+{{ currentDiary.tags.length - 3 }}</span>
+                  </span>
+                </span>
+                
+                <!-- 地点 -->
+                <span class="meta-item locations" v-if="currentDiary?.locations && currentDiary.locations.length > 0" title="地点">
+                  <font-awesome-icon :icon="['fas', 'map-marker-alt']" />
+                  <span class="location-list">
+                    <span 
+                      v-for="location in currentDiary.locations.slice(0, 2)" 
+                      :key="location.id"
+                      class="meta-location"
+                    >
+                      {{ location.name }}
+                    </span>
+                    <span v-if="currentDiary.locations.length > 2" class="location-more">+{{ currentDiary.locations.length - 2 }}</span>
+                  </span>
+                </span>
+              </div>
+
+              <div class="article-content">
+                {{ currentDiary?.content }}
+              </div>
+            </article>
+          </div>
         </div>
 
         <div v-else class="empty-state">
@@ -99,6 +190,12 @@ const selectedDateLunar = ref('');
 const currentDisplayYear = ref(today.getFullYear());
 const selectedDiaries = ref([]);
 const diaryLoading = ref(false);
+const selectedDiaryId = ref(null);
+
+const currentDiary = computed(() => {
+  if (!selectedDiaryId.value) return null;
+  return selectedDiaries.value.find(d => d.id === selectedDiaryId.value) || null;
+});
 
 const displayEraName = computed(() => {
   const lunar = Lunar.fromDate(new Date(currentDisplayYear.value, 6, 1));
@@ -127,7 +224,21 @@ const handleDayClick = async (day) => {
   if (day.isEmpty) return;
   selectedDate.value = day.date;
   selectedDateLunar.value = day.lunarStr;
+  selectedDiaryId.value = null; // 重置选中的日记
   await fetchDiariesByDate(day.date);
+  
+  // 如果只有一篇日记，直接显示详情
+  if (selectedDiaries.value.length === 1) {
+    selectedDiaryId.value = selectedDiaries.value[0].id;
+  }
+};
+
+const selectDiary = (diaryId) => {
+  selectedDiaryId.value = diaryId;
+};
+
+const backToDiaryList = () => {
+  selectedDiaryId.value = null;
 };
 
 const fetchEarliestDiaryDate = async () => {
@@ -157,7 +268,28 @@ const fetchDiariesByDate = async (date) => {
     const response = await axios.get('/diary/queryDiariesByDate', { 
       params: { date } 
     });
-    selectedDiaries.value = response.data.data || [];
+    const diaries = response.data.data || [];
+    
+    // 为每篇日记获取标签和地点
+    for (const diary of diaries) {
+      try {
+        // 获取主题标签（排除情绪标签）
+        const tagsResponse = await axios.get(`/tag/base/queryByDiaryId?diaryId=${diary.id}`);
+        const allTags = tagsResponse.data.data || [];
+        // 过滤出主题标签（tagType 为 THEME 或者没有 tagType 字段）
+        diary.tags = allTags.filter(tag => !tag.tagType || tag.tagType === 'THEME');
+        
+        // 获取地点
+        const locationsResponse = await axios.get(`/tag/location/queryByDiaryId?diaryId=${diary.id}`);
+        diary.locations = locationsResponse.data.data || [];
+      } catch (error) {
+        console.error(`获取日记${diary.id}的标签或地点失败:`, error);
+        diary.tags = [];
+        diary.locations = [];
+      }
+    }
+    
+    selectedDiaries.value = diaries;
   } catch {
     selectedDiaries.value = [];
   } finally {
@@ -187,6 +319,7 @@ const calculateLunarMonth = async (year, month) => {
       lunar: lunarDate.getDayInChinese(),
       isEmpty: false,
       isToday: dateStr === todayStr,
+      hasDiary: diaryDates.includes(dateStr),
       date: dateStr,
       lunarStr: lunarDate.toString()
     });
@@ -209,9 +342,16 @@ const generateMonthList = async () => {
   end.setMonth(end.getMonth() + 3);
   const [eY, eM] = [end.getFullYear(), end.getMonth() + 1];
 
+  const today = new Date();
+  const todayYear = today.getFullYear();
+  const todayMonth = today.getMonth() + 1;
+
   const months = [];
   while (cY < eY || (cY === eY && cM <= eM)) {
-    months.push(await calculateLunarMonth(cY, cM));
+    const monthData = await calculateLunarMonth(cY, cM);
+    // 标记当前月份
+    monthData.isCurrentMonth = (cY === todayYear && cM === todayMonth);
+    months.push(monthData);
     cM++; 
     if (cM > 12) { 
       cM = 1; 
@@ -221,15 +361,75 @@ const generateMonthList = async () => {
   monthList.value = months;
 
   await nextTick();
-  const current = monthListRef.value.querySelector('.current-month') || 
-                  monthListRef.value.lastElementChild;
-  if (current) {
-    current.scrollIntoView({ block: 'start' });
+  // 滚动到当前月份
+  const currentMonthElement = monthListRef.value.querySelector('.current-month');
+  if (currentMonthElement) {
+    currentMonthElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
 };
 
 const getContentTypeName = (type) => {
-  return { 'DIARY': '日记', 'ARTICLE': '文章', 'NOTE': '笔记' }[type] || type;
+  return { 'DIARY': '日记', 'ARTICLE': '文章', 'NOTE': '笔记', 'MARKDOWN': 'Markdown', 'RICH_TEXT': '富文本' }[type] || type;
+};
+
+const getEditorIcon = (type) => {
+  const iconMap = {
+    'MARKDOWN': ['fas', 'file-alt'],
+    'RICH_TEXT': ['fas', 'pen-fancy'],
+    'DIARY': ['fas', 'book'],
+    'ARTICLE': ['fas', 'newspaper'],
+    'NOTE': ['fas', 'sticky-note']
+  };
+  return iconMap[type] || ['fas', 'file'];
+};
+
+const formatDuration = (seconds) => {
+  if (!seconds) return '';
+  const minutes = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  if (minutes > 60) {
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return `${hours}小时${mins}分钟`;
+  }
+  return `${minutes}分钟${secs}秒`;
+};
+
+const getEmotionDots = (level) => {
+  // 图形化情绪等级：用圆点表示 -5 到 5 级
+  // 负数显示空心圆，正数显示实心圆
+  if (!level || level === 0) return '○';
+  const absLevel = Math.abs(level);
+  const validLevel = Math.max(1, Math.min(5, absLevel));
+  if (level > 0) {
+    // 正面情绪：实心圆
+    return '●'.repeat(validLevel) + '○'.repeat(5 - validLevel);
+  } else {
+    // 负面情绪：空心圆
+    return '○'.repeat(validLevel) + '●'.repeat(5 - validLevel);
+  }
+};
+
+const getEmotionLabel = (level) => {
+  if (!level || level === 0) return '平静';
+  const labels = {
+    '-5': '极差',
+    '-4': '很差',
+    '-3': '较差',
+    '-2': '稍差',
+    '-1': '略差',
+    '1': '略好',
+    '2': '稍好',
+    '3': '较好',
+    '4': '很好',
+    '5': '极佳'
+  };
+  return labels[level.toString()] || '';
+};
+
+const getRandomColor = (id) => {
+  const colors = ['#2A9D8F', '#264653', '#E9C46A', '#F4A261', '#E76F51', '#6A82FB', '#FC5C7D'];
+  return colors[id % colors.length] || '#2A9D8F';
 };
 
 const formatDateTime = (dt) => {
@@ -239,8 +439,14 @@ const formatDateTime = (dt) => {
 onMounted(async () => {
   await generateMonthList();
   const s = Solar.fromDate(new Date());
+  selectedDate.value = todayStr;
   selectedDateLunar.value = s.getLunar().toString();
   await fetchDiariesByDate(todayStr);
+  
+  // 如果今天只有一篇日记，直接显示详情
+  if (selectedDiaries.value.length === 1) {
+    selectedDiaryId.value = selectedDiaries.value[0].id;
+  }
 });
 </script>
 
@@ -248,7 +454,7 @@ onMounted(async () => {
 .calendar-view {
   display: flex;
   gap: 24px;
-  height: 100vh;
+  height: 100%;
   padding: 24px;
   background: #f4f7f9;
   box-sizing: border-box;
@@ -256,13 +462,13 @@ onMounted(async () => {
 
 .calendar-left {
   width: 380px;
-  background: linear-gradient(160deg, #6a82fb 0%, #fc5c7d 100%);
+  background: linear-gradient(160deg, #2A9D8F 0%, #264653 100%);
   border-radius: 28px;
   display: flex;
   flex-direction: column;
   color: white;
   overflow: hidden;
-  box-shadow: 0 15px 35px rgba(106, 130, 251, 0.3);
+  box-shadow: 0 15px 35px rgba(42, 157, 143, 0.3);
 }
 
 .year-header {
@@ -333,6 +539,7 @@ onMounted(async () => {
   cursor: pointer;
   border-radius: 12px;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
 }
 
 .day-cell:hover:not(.empty) {
@@ -350,6 +557,20 @@ onMounted(async () => {
 
 .day-cell.today {
   border: 2px solid rgba(255, 255, 255, 0.8);
+}
+
+.day-cell.has-diary {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.day-cell.has-diary::after {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  width: 4px;
+  height: 4px;
+  background: #2A9D8F;
+  border-radius: 50%;
 }
 
 .day-solar {
@@ -410,6 +631,91 @@ onMounted(async () => {
   color: #64748b;
   font-size: 15px;
   margin-bottom: 24px;
+  align-items: center;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(100, 116, 139, 0.08);
+  padding: 6px 12px;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.meta-item:hover {
+  background: rgba(100, 116, 139, 0.12);
+}
+
+.meta-item font-awesome-icon {
+  font-size: 14px;
+  color: #2A9D8F;
+}
+
+/* 情绪等级 */
+.emotion-level {
+  gap: 8px;
+}
+
+.emotion-dots {
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: #2A9D8F;
+}
+
+/* 标签列表 */
+.tags {
+  gap: 8px;
+}
+
+.tag-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.meta-tag {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  color: white;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tag-more {
+  font-size: 13px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+/* 地点列表 */
+.locations {
+  gap: 8px;
+}
+
+.location-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.meta-location {
+  padding: 3px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #64748b;
+  background: rgba(100, 116, 139, 0.1);
+  white-space: nowrap;
+}
+
+.location-more {
+  font-size: 13px;
+  color: #94a3b8;
+  font-weight: 500;
 }
 
 .article-content {
@@ -474,6 +780,105 @@ onMounted(async () => {
   font-size: 80px;
   margin-bottom: 24px;
   opacity: 0.5;
+}
+
+/* 日记列表样式 */
+.diary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.diary-list-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 20px 24px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.diary-list-item:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  transform: translateX(4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.diary-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.diary-list-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0;
+}
+
+.diary-list-toggle {
+  color: #94a3b8;
+  font-size: 16px;
+  transition: transform 0.3s ease;
+}
+
+.diary-list-item:hover .diary-list-toggle {
+  transform: translateX(4px);
+  color: #2A9D8F;
+}
+
+.diary-list-meta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.meta-item.compact {
+  background: rgba(100, 116, 139, 0.06);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #64748b;
+  gap: 5px;
+}
+
+.meta-item.compact font-awesome-icon {
+  font-size: 12px;
+  color: #2A9D8F;
+}
+
+/* 日记详情样式 */
+.diary-detail {
+  animation: fadeIn 0.4s ease;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  color: #64748b;
+  font-size: 14px;
+  cursor: pointer;
+  margin-bottom: 24px;
+  transition: all 0.2s ease;
+}
+
+.back-btn:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #2A9D8F;
+  transform: translateX(-4px);
+}
+
+.back-btn font-awesome-icon {
+  font-size: 14px;
 }
 
 @media (max-width: 1024px) {

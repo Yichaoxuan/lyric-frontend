@@ -13,6 +13,9 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 3000,
     strictPort: false,
+    headers: {
+      'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate'
+    },
     proxy: {
       '/settings': {
         target: 'http://localhost:8080',
