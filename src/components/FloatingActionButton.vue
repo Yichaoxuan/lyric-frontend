@@ -1,22 +1,13 @@
 <template>
   <div class="fab-container">
     <!-- 展开的选项按钮 -->
-    <div 
-      v-for="(option, index) in options" 
-      :key="option.id"
-      class="fab-option-wrapper"
-      :style="getWrapperStyle(index)"
-    >
-      <button 
-        class="fab-option"
-        :class="{ 'show': isOpen }"
-        @click="handleOptionClick(option)"
-      >
+    <div v-for="(option, index) in options" :key="option.id" class="fab-option-wrapper" :style="getWrapperStyle(index)">
+      <button class="fab-option" :class="{ 'show': isOpen }" @click="handleOptionClick(option)">
         <font-awesome-icon :icon="['fas', option.icon]" />
         <span class="option-label">{{ option.label }}</span>
       </button>
     </div>
-    
+
     <!-- 主悬浮球按钮 -->
     <button class="fab-main" @click="toggleFab" :class="{ 'is-open': isOpen }">
       <font-awesome-icon :icon="['fas', isOpen ? 'times' : 'plus']" class="fab-icon" />
@@ -35,7 +26,8 @@ const options = [
   { id: 1, label: 'Markdown', icon: 'file-alt' },
   { id: 2, label: '富文本', icon: 'edit' },
   { id: 3, label: '草稿箱', icon: 'box' },
-  { id: 4, label: '回收站', icon: 'trash-alt' }
+  { id: 4, label: '回收站', icon: 'trash-alt' },
+  { id: 5, label: '批量导入/导出', icon: 'upload' }
 ];
 
 /**
@@ -45,7 +37,7 @@ const toggleFab = () => {
   isOpen.value = !isOpen.value;
 };
 
-const emit = defineEmits(['open-markdown', 'open-rich-text', 'open-draftbox', 'open-trashbox']);
+const emit = defineEmits(['open-markdown', 'open-rich-text', 'open-draftbox', 'open-trashbox', 'open-batch-import']);
 
 /**
  * 处理选项点击
@@ -53,7 +45,7 @@ const emit = defineEmits(['open-markdown', 'open-rich-text', 'open-draftbox', 'o
 const handleOptionClick = (option) => {
   console.log('Clicked option:', option.label);
   isOpen.value = false;
-  
+
   if (option.id === 1) {
     emit('open-markdown');
   } else if (option.id === 2) {
@@ -62,6 +54,8 @@ const handleOptionClick = (option) => {
     emit('open-draftbox');
   } else if (option.id === 4) {
     emit('open-trashbox');
+  } else if (option.id === 5) {
+    emit('open-batch-import');
   }
 };
 
@@ -75,13 +69,13 @@ const getWrapperStyle = (index) => {
   const angleStep = totalAngle / (options.length - 1); // 每个选项之间的角度间隔
   const angle = startAngle + (index * angleStep);
   const radian = (angle * Math.PI) / 180;
-  
+
   const x = Math.cos(radian) * radius;
   const y = Math.sin(radian) * radius;
-  
+
   // 计算延迟时间，让选项依次展开
   const delay = index * 0.05;
-  
+
   return {
     '--target-x': `${x}px`,
     '--target-y': `${y}px`,
@@ -210,17 +204,17 @@ const getWrapperStyle = (index) => {
     bottom: 80px;
     right: 20px;
   }
-  
+
   .fab-main {
     width: 56px;
     height: 56px;
   }
-  
+
   .fab-option-wrapper {
     width: 50px;
     height: 50px;
   }
-  
+
   .fab-option {
     width: 100%;
     height: 100%;

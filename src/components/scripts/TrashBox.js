@@ -116,7 +116,7 @@ export function useTrashBox(props, emit) {
     
     try {
       console.log('正在永久删除日记:', diaryIdToDelete.value);
-      const response = await axios.delete('/diary/permanentlyDelete', {
+      const response = await axios.delete('/diary/deleteFromDraftTrash', {
         params: { diaryId: diaryIdToDelete.value }
       });
       

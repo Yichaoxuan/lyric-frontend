@@ -101,7 +101,7 @@ export function useDraftBox(props, emit) {
     
     try {
       console.log('正在永久删除草稿:', draftIdToDelete.value);
-      const response = await axios.delete('/diary/permanentlyDelete', {
+      const response = await axios.delete('/diary/deleteFromDraftTrash', {
         params: { diaryId: draftIdToDelete.value }
       });
       

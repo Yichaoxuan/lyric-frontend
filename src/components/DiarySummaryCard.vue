@@ -1,14 +1,15 @@
 <template>
-  <div class="diary-summary-card" :style="positionStyle" @click.stop="handleCardClick">
+  <div class="diary-summary-card" :class="{ 'analyzing': !isAnalyzed }" :style="positionStyle"
+    @click.stop="handleCardClick">
     <!-- 胶囊模式显示 -->
     <div class="capsule-view">
       <i :class="getWeatherIconClass()"></i>
-      <span class="capsule-title">{{ diary.title }}</span>
+      <span class="capsule-title">{{ message || diary.title }}</span>
       <button class="delete-btn" @click.stop="handleDelete" title="删除">
         <font-awesome-icon :icon="['fas', 'trash-alt']" />
       </button>
     </div>
-    
+
     <!-- 卡片模式显示 -->
     <div class="card-view">
       <!-- 卡片头部 -->
@@ -16,6 +17,12 @@
         <div class="header-top">
           <i :class="getWeatherIconClass()"></i>
           <h3 class="diary-title">{{ diary.title }}</h3>
+          <!-- 天气信息 -->
+          <div class="weather-info" v-if="diary.weatherCondition || (diary.tempMax && diary.tempMin)">
+            <span class="weather-condition">{{ diary.weatherCondition }}</span>
+            <span class="weather-temp" v-if="diary.tempMax && diary.tempMin">{{ Math.round(diary.tempMin) }}°~{{
+              Math.round(diary.tempMax) }}°</span>
+          </div>
           <button class="delete-btn" @click.stop="handleDelete" title="删除">
             <font-awesome-icon :icon="['fas', 'trash-alt']" />
           </button>
@@ -24,22 +31,26 @@
           <span class="diary-date">{{ diary.diaryDate }}</span>
           <!-- 主题标签堆叠显示在地点前面 -->
           <div class="theme-tags" v-if="getThemeTags().length > 0">
-            <span 
-              v-for="tag in getThemeTags()" 
-              :key="tag.id"
-              class="tag"
-              :style="{ backgroundColor: tag.color }"
-            >{{ tag.name }}</span>
+            <span v-for="tag in getThemeTags()" :key="tag.id" class="tag" :style="{ backgroundColor: tag.color }">{{
+              tag.name }}</span>
           </div>
           <span class="diary-location">{{ getLocationName() }}</span>
         </div>
       </div>
-      
+
       <!-- 卡片内容 -->
       <div class="card-content">
-        <p class="diary-summary">{{ diary.summary }}</p>
+        <!-- 未分析时显示进度条 -->
+        <div v-if="!isAnalyzed" class="analyzing-progress">
+          <div class="progress-bar">
+            <div class="progress-fill"></div>
+          </div>
+          <span class="progress-text">AI 分析中...</span>
+        </div>
+        <!-- 已分析时显示概要 -->
+        <p v-else class="diary-summary">{{ diary.summary }}</p>
       </div>
-      
+
       <!-- 卡片底部 -->
       <div class="card-footer">
         <div class="emotion-section">
@@ -47,12 +58,8 @@
           <span class="emotion-emoji">{{ getMoodIcon() }}</span>
           <div class="emotion-score">
             <div class="score-hearts">
-              <span 
-                v-for="i in 11" 
-                :key="i"
-                class="heart" 
-                :class="{ 'active': isHeartActive(i), 'positive': isPositiveScore(), 'negative': isNegativeScore() }"
-              >❤</span>
+              <span v-for="i in 11" :key="i" class="heart"
+                :class="{ 'active': isHeartActive(i), 'positive': isPositiveScore(), 'negative': isNegativeScore() }">❤</span>
             </div>
             <span class="score-value">{{ getEmotionScore() }}</span>
           </div>
@@ -71,6 +78,10 @@ const props = defineProps({
   diary: {
     type: Object,
     required: true
+  },
+  message: {
+    type: String,
+    default: ''
   },
   position: {
     type: Object,
@@ -94,6 +105,8 @@ const positionStyle = computed(() => {
 
 // 定义事件
 const emit = defineEmits(['delete', 'edit', 'view']);
+
+const isAnalyzed = computed(() => props.diary.isAnalyzed === 1);
 
 /**
  * 处理删除操作
@@ -160,7 +173,7 @@ const isNegativeScore = () => {
 const isHeartActive = (index) => {
   const score = getEmotionScore();
   const centerIndex = 6; // 第6个爱心是中心（0分）
-  
+
   if (score > 0) {
     // 正分：激活从中心向右的爱心（索引6,7,8,9,10,11）
     return index >= centerIndex && index <= centerIndex + score;
@@ -194,11 +207,11 @@ const getMoodTags = () => {
  */
 const getLocationName = () => {
   const locations = props.diary.locations || [];
-  
+
   if (locations.length > 0) {
     return locations[0].name;
   }
-  
+
   return '未知地点';
 };
 </script>
@@ -220,6 +233,12 @@ const getLocationName = () => {
   align-items: center;
   transform-origin: center;
   transform: translate(-50%, -50%);
+}
+
+/* 未分析状态 - 浅黄色背景 */
+.diary-summary-card.analyzing {
+  background: linear-gradient(135deg, #fff9e6 0%, #fffbf0 100%);
+  border: 1px solid #ffe4a0;
 }
 
 .diary-summary-card:hover {
@@ -327,6 +346,23 @@ const getLocationName = () => {
 .diary-location {
   font-size: 12px;
   color: #999;
+}
+
+.weather-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #666;
+}
+
+.weather-condition {
+  color: #5a9fd4;
+}
+
+.weather-temp {
+  color: #ff6b35;
+  font-weight: 500;
 }
 
 .card-content {
@@ -495,5 +531,49 @@ const getLocationName = () => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* AI分析进度条 */
+.analyzing-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  background: #f0e5cc;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 30%;
+  background: linear-gradient(90deg, #ffd93d, #ff9a3c, #ffd93d);
+  border-radius: 3px;
+  animation: progressMove 2s ease-in-out infinite;
+}
+
+@keyframes progressMove {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  50% {
+    transform: translateX(200%);
+  }
+
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.progress-text {
+  font-size: 12px;
+  color: #b8941f;
+  font-weight: 500;
 }
 </style>

@@ -1,15 +1,6 @@
 <template>
-  <div 
-    v-if="visible" 
-    class="settings-overlay" 
-    :class="{ 'closing': isClosing }"
-    @click="close"
-  >
-    <div 
-      class="settings-card" 
-      :class="{ 'closing': isClosing }"
-      @click.stop
-    >
+  <div v-if="visible" class="settings-overlay" :class="{ 'closing': isClosing }" @click="close">
+    <div class="settings-card" :class="{ 'closing': isClosing }" @click.stop>
       <div class="settings-header">
         <h3>⚙️ 设置</h3>
         <button class="close-btn" @click="close">
@@ -32,58 +23,54 @@
               <div class="setting-item">
                 <label>智能标签生成</label>
                 <label class="switch">
-                  <input type="checkbox" v-model="settings.features.smartLabelGeneration" class="checkbox" :disabled="!settings.features.aiAnalytics">
+                  <input type="checkbox" v-model="settings.features.smartLabelGeneration" class="checkbox"
+                    :disabled="!settings.features.aiAnalytics">
                   <div class="slider"></div>
                 </label>
               </div>
               <div class="setting-item">
                 <label>实体标签生成</label>
                 <label class="switch">
-                  <input type="checkbox" v-model="settings.features.entityLabelGeneration" class="checkbox" :disabled="!settings.features.aiAnalytics">
+                  <input type="checkbox" v-model="settings.features.entityLabelGeneration" class="checkbox"
+                    :disabled="!settings.features.aiAnalytics">
                   <div class="slider"></div>
                 </label>
               </div>
               <div class="setting-item">
                 <label>位置标记</label>
                 <label class="switch">
-                  <input type="checkbox" v-model="settings.features.locationMarking" class="checkbox" :disabled="!settings.features.aiAnalytics">
+                  <input type="checkbox" v-model="settings.features.locationMarking" class="checkbox"
+                    :disabled="!settings.features.aiAnalytics">
                   <div class="slider"></div>
                 </label>
               </div>
               <div class="setting-item">
                 <label>天气识别</label>
                 <label class="switch">
-                  <input type="checkbox" v-model="settings.features.weatherIdentification" class="checkbox" :disabled="!settings.features.aiAnalytics">
+                  <input type="checkbox" v-model="settings.features.weatherIdentification" class="checkbox"
+                    :disabled="!settings.features.aiAnalytics">
                   <div class="slider"></div>
                 </label>
               </div>
             </div>
           </div>
         </div>
-        
+
         <!-- 文件存储配置 -->
         <div class="settings-section">
           <h4>文件存储</h4>
           <div class="settings-group">
             <div class="setting-item">
               <label>上传目录</label>
-              <input 
-                type="text" 
-                v-model="settings.features.fileStorageConfig.uploadDir"
-                placeholder="文件存储路径"
-              >
+              <input type="text" v-model="settings.features.fileStorageConfig.uploadDir" placeholder="文件存储路径">
             </div>
             <div class="setting-item">
               <label>缩略图后缀</label>
-              <input 
-                type="text" 
-                v-model="settings.features.fileStorageConfig.thumbnailSuffix"
-                placeholder="缩略图前缀"
-              >
+              <input type="text" v-model="settings.features.fileStorageConfig.thumbnailSuffix" placeholder="缩略图前缀">
             </div>
           </div>
         </div>
-        
+
         <!-- 用户信息 -->
         <div class="settings-section">
           <h4>用户信息</h4>
@@ -98,95 +85,81 @@
             </div>
             <div class="setting-item">
               <label>年龄</label>
-              <input 
-                type="number" 
-                v-model.number="settings.userInfo.age"
-                min="1"
-                max="150"
-              >
+              <input type="number" v-model.number="settings.userInfo.age" min="1" max="150">
             </div>
             <div class="setting-item">
               <label>职业</label>
-              <input 
-                type="text" 
-                v-model="settings.userInfo.occupation"
-                placeholder="请输入职业"
-              >
+              <input type="text" v-model="settings.userInfo.occupation" placeholder="请输入职业">
             </div>
             <div class="setting-item">
               <label>默认国家</label>
-              <input 
-                type="text" 
-                v-model="settings.userInfo.defaultCountry"
-                placeholder="默认国家"
-              >
+              <input type="text" v-model="settings.userInfo.defaultCountry" placeholder="默认国家">
             </div>
             <div class="setting-item">
               <label>默认省份</label>
-              <input 
-                type="text" 
-                v-model="settings.userInfo.defaultProvince"
-                placeholder="默认省份"
-              >
+              <input type="text" v-model="settings.userInfo.defaultProvince" placeholder="默认省份">
             </div>
             <div class="setting-item">
               <label>默认城市</label>
-              <input 
-                type="text" 
-                v-model="settings.userInfo.defaultCity"
-                placeholder="默认城市"
-              >
+              <input type="text" v-model="settings.userInfo.defaultCity" placeholder="默认城市">
             </div>
             <div class="setting-item">
               <label>默认区县</label>
-              <input 
-                type="text" 
-                v-model="settings.userInfo.defaultDistrict"
-                placeholder="默认区县"
-              >
+              <input type="text" v-model="settings.userInfo.defaultDistrict" placeholder="默认区县">
             </div>
           </div>
         </div>
-        
+
         <!-- 分析规则配置 -->
         <div class="settings-section">
           <h4>分析规则</h4>
           <div class="settings-group">
             <div class="setting-item">
               <label>标签分析规则</label>
-              <textarea 
-                v-model="settings.rules.tagAnalysisRules"
-                placeholder="日记内容分析流程、标签分类、实体提取、日期推断等完整规范"
-                rows="3"
-              ></textarea>
+              <textarea v-model="settings.rules.tagAnalysisRules" placeholder="日记内容分析流程、标签分类、实体提取、日期推断等完整规范"
+                rows="3"></textarea>
             </div>
             <div class="setting-item">
               <label>响应消息生成规则</label>
-              <textarea 
-                v-model="settings.rules.responseMessageGenerationRules"
-                placeholder="根据角色设定转换消息风格，输出 JSON 格式的响应模板"
-                rows="3"
-              ></textarea>
+              <textarea v-model="settings.rules.responseMessageGenerationRules"
+                placeholder="根据角色设定转换消息风格，输出 JSON 格式的响应模板" rows="3"></textarea>
             </div>
             <div class="setting-item">
               <label>地点标签去重规则</label>
-              <textarea 
-                v-model="settings.rules.placeLabelDeduplicationRules"
-                placeholder="判断新地点与已有地点是否相同的逻辑"
-                rows="3"
-              ></textarea>
+              <textarea v-model="settings.rules.placeLabelDeduplicationRules" placeholder="判断新地点与已有地点是否相同的逻辑"
+                rows="3"></textarea>
             </div>
             <div class="setting-item">
               <label>人物标签去重规则</label>
-              <textarea 
-                v-model="settings.rules.characterTagDeduplicationRules"
-                placeholder="基于姓名、关系、性格等匹配人物，返回匹配索引"
-                rows="3"
-              ></textarea>
+              <textarea v-model="settings.rules.characterTagDeduplicationRules" placeholder="基于姓名、关系、性格等匹配人物，返回匹配索引"
+                rows="3"></textarea>
+            </div>
+            <div class="setting-item">
+              <label>事件标签去重规则</label>
+              <textarea v-model="settings.rules.eventTagDeduplicationRules" placeholder="判断新活动是否属于已有事件的后续发展，返回事件ID和更新信息"
+                rows="3"></textarea>
             </div>
           </div>
         </div>
-        
+
+        <!-- AI 角色配置 -->
+        <div class="settings-section">
+          <h4>AI 角色设定</h4>
+          <div class="settings-group">
+            <div class="setting-item full-width">
+              <label>自定义角色风格</label>
+              <textarea v-model="customRolePrompt" placeholder="描述你希望AI扮演的角色，例如：&#10;善于倾听，用温暖、鼓励的语气回复，偶尔带点幽默感..."
+                rows="5" class="role-textarea"></textarea>
+            </div>
+            <div class="setting-item role-action">
+              <button class="btn btn-role-apply" @click="applyRoleConfig" :disabled="isApplyingRole">
+                <font-awesome-icon v-if="isApplyingRole" :icon="['fas', 'spinner']" class="spin-icon" />
+                <span v-else>确定应用</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- API 配置 -->
         <div class="settings-section">
           <h4>API 配置</h4>
@@ -194,89 +167,62 @@
             <div class="setting-item">
               <label>AI 大语言模型 API 密钥</label>
               <div class="password-input-wrapper">
-                <input 
-                  :type="showPassword.aiLLMApiKey ? 'text' : 'password'"
-                  v-model="settings.api.aiLLMApiKey"
-                  placeholder="AI API Key"
-                >
+                <input :type="showPassword.aiLLMApiKey ? 'text' : 'password'" v-model="settings.api.aiLLMApiKey"
+                  placeholder="AI API Key">
                 <button class="toggle-password-btn" @click="togglePassword('aiLLMApiKey')">
                   <font-awesome-icon :icon="['fas', showPassword.aiLLMApiKey ? 'eye-slash' : 'eye']" />
                 </button>
               </div>
             </div>
             <div class="setting-item">
-              <label>百度 NLP API Key</label>
+              <label>高德地图 Web 服务 Key</label>
               <div class="password-input-wrapper">
-                <input 
-                  :type="showPassword.baiduNlpApiKey ? 'text' : 'password'"
-                  v-model="settings.api.baiduNlpApiKey"
-                  placeholder="百度 NLP API Key"
-                >
-                <button class="toggle-password-btn" @click="togglePassword('baiduNlpApiKey')">
-                  <font-awesome-icon :icon="['fas', showPassword.baiduNlpApiKey ? 'eye-slash' : 'eye']" />
+                <input :type="showPassword.mapWebServiceKey ? 'text' : 'password'"
+                  v-model="settings.api.mapWebServiceKey" placeholder="高德地图 Web 服务 Key">
+                <button class="toggle-password-btn" @click="togglePassword('mapWebServiceKey')">
+                  <font-awesome-icon :icon="['fas', showPassword.mapWebServiceKey ? 'eye-slash' : 'eye']" />
                 </button>
               </div>
             </div>
             <div class="setting-item">
-              <label>百度地图 API 密钥</label>
+              <label>高德地图 WebJS Key</label>
               <div class="password-input-wrapper">
-                <input 
-                  :type="showPassword.baiduMapApiKey ? 'text' : 'password'"
-                  v-model="settings.api.baiduMapApiKey"
-                  placeholder="百度地图 API Key"
-                >
-                <button class="toggle-password-btn" @click="togglePassword('baiduMapApiKey')">
-                  <font-awesome-icon :icon="['fas', showPassword.baiduMapApiKey ? 'eye-slash' : 'eye']" />
+                <input :type="showPassword.mapWebJSKey ? 'text' : 'password'" v-model="settings.api.mapWebJSKey"
+                  placeholder="高德地图 WebJS Key">
+                <button class="toggle-password-btn" @click="togglePassword('mapWebJSKey')">
+                  <font-awesome-icon :icon="['fas', showPassword.mapWebJSKey ? 'eye-slash' : 'eye']" />
                 </button>
               </div>
             </div>
             <div class="setting-item">
-              <label>百度地图 API 主机地址</label>
-              <input 
-                type="text" 
-                v-model="settings.api.baiduMapApiHost"
-                placeholder="百度地图 API 主机地址"
-              >
-            </div>
-            <div class="setting-item">
-              <label>百度地图前端渲染密钥</label>
+              <label>高德地图安全码</label>
               <div class="password-input-wrapper">
-                <input 
-                  :type="showPassword.baiduMapFrontendKey ? 'text' : 'password'"
-                  v-model="settings.api.baiduMapFrontendKey"
-                  placeholder="百度地图前端渲染 AK"
-                >
-                <button class="toggle-password-btn" @click="togglePassword('baiduMapFrontendKey')">
-                  <font-awesome-icon :icon="['fas', showPassword.baiduMapFrontendKey ? 'eye-slash' : 'eye']" />
+                <input :type="showPassword.mapSecurityCode ? 'text' : 'password'" v-model="settings.api.mapSecurityCode"
+                  placeholder="高德地图安全码">
+                <button class="toggle-password-btn" @click="togglePassword('mapSecurityCode')">
+                  <font-awesome-icon :icon="['fas', showPassword.mapSecurityCode ? 'eye-slash' : 'eye']" />
                 </button>
               </div>
             </div>
             <div class="setting-item">
-              <label>天气 API 密钥</label>
+              <label>QWeather API 密钥</label>
               <div class="password-input-wrapper">
-                <input 
-                  :type="showPassword.weatherApiKey ? 'text' : 'password'"
-                  v-model="settings.api.weatherApiKey"
-                  placeholder="天气 API Key"
-                >
+                <input :type="showPassword.weatherApiKey ? 'text' : 'password'" v-model="settings.api.weatherApiKey"
+                  placeholder="QWeather API Key">
                 <button class="toggle-password-btn" @click="togglePassword('weatherApiKey')">
                   <font-awesome-icon :icon="['fas', showPassword.weatherApiKey ? 'eye-slash' : 'eye']" />
                 </button>
               </div>
             </div>
             <div class="setting-item">
-              <label>天气 API 主机地址</label>
-              <input 
-                type="text" 
-                v-model="settings.api.weatherApiHost"
-                placeholder="天气 API 主机地址"
-              >
+              <label>QWeather API 主机地址</label>
+              <input type="text" v-model="settings.api.weatherApiHost" placeholder="QWeather API 主机地址">
             </div>
           </div>
         </div>
-        
+
       </div>
-      
+
       <!-- 操作按钮 -->
       <div class="settings-actions">
         <button class="btn btn-primary" @click="saveSettings">保存设置</button>
@@ -310,11 +256,15 @@ const genderDisplay = ref('2'); // 默认未知
 // 密码可见性状态
 const showPassword = ref({
   aiLLMApiKey: false,
-  baiduNlpApiKey: false,
-  baiduMapApiKey: false,
-  baiduMapFrontendKey: false,
+  mapWebServiceKey: false,
+  mapWebJSKey: false,
+  mapSecurityCode: false,
   weatherApiKey: false
 });
+
+// AI 角色配置
+const customRolePrompt = ref('');
+const isApplyingRole = ref(false);
 
 // 切换密码可见性
 const togglePassword = (key) => {
@@ -348,19 +298,16 @@ const settings = ref({
     tagAnalysisRules: '',
     characterTagDeduplicationRules: '',
     placeLabelDeduplicationRules: '',
+    eventTagDeduplicationRules: '',
     responseMessageGenerationRules: ''
   },
   api: {
     aiLLMApiKey: '',
-    baiduNlpApiKey: '',
-    baiduNlpSecretKey: '',
-    hanlpApiKey: '',
-    baiduMapApiKey: '',
-    baiduMapApiHost: '',
-    baiduMapFrontendKey: '',
+    mapWebServiceKey: '',
+    mapWebJSKey: '',
+    mapSecurityCode: '',
     weatherApiKey: '',
-    weatherApiHost: '',
-    emojiApiKey: ''
+    weatherApiHost: ''
   }
 });
 
@@ -412,18 +359,36 @@ const fetchUserSettings = async () => {
     console.log('开始获取用户设置...');
     const response = await axios.get('/settings/getUserSettings');
     console.log('获取用户设置成功:', response.data);
-    
+
     if (response.data && response.data.data) {
       settings.value = response.data.data;
       console.log('设置已更新:', settings.value);
     } else {
       console.warn('API 返回数据格式不正确，使用默认设置');
-      // 使用默认设置
     }
   } catch (error) {
     console.error('获取用户设置失败:', error);
     console.log('使用默认设置数据');
-    // 使用默认设置
+  }
+};
+
+const applyRoleConfig = async () => {
+  isApplyingRole.value = true;
+  emit('show-toast', '正在应用角色配置，请稍候...', 'success');
+  try {
+    const res = await axios.put('/messages/updateMessageConfig', null, {
+      params: { responseStyleInstructions: customRolePrompt.value }
+    });
+    if (res.data?.code === '200') {
+      emit('show-toast', res.data?.message || '角色配置已应用成功', 'success');
+    } else {
+      emit('show-toast', res.data?.message || '应用失败', 'error');
+    }
+  } catch (e) {
+    console.error('应用角色配置失败:', e);
+    emit('show-toast', e.response?.data?.message || '网络错误', 'error');
+  } finally {
+    isApplyingRole.value = false;
   }
 };
 
@@ -435,7 +400,7 @@ const saveSettings = async () => {
     console.log('保存设置:', settings.value);
     const response = await axios.put('/settings/updateUserSettings', settings.value);
     console.log('保存设置响应:', response.data);
-    
+
     // 检查响应状态
     if (response.data && response.data.code === '200') {
       // 保存成功
@@ -457,10 +422,10 @@ const saveSettings = async () => {
  */
 const close = () => {
   if (isClosing.value) return;
-  
+
   // 触发关闭动画
   isClosing.value = true;
-  
+
   // 动画结束后发出关闭事件
   setTimeout(() => {
     emit('close');
@@ -609,22 +574,22 @@ const close = () => {
 }
 
 /* 禁用状态的开关样式 */
-.setting-item input:disabled ~ .slider {
+.setting-item input:disabled~.slider {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.setting-item input:disabled ~ .slider::before {
+.setting-item input:disabled~.slider::before {
   background-color: #E0E0E0;
   box-shadow: 0 0 5px 1px rgba(0, 0, 0, 0.1);
 }
 
-.setting-item input:disabled ~ .slider:hover {
+.setting-item input:disabled~.slider:hover {
   border-color: transparent;
   background-color: lightgray;
 }
 
-.setting-item input:disabled ~ .slider:hover::before {
+.setting-item input:disabled~.slider:hover::before {
   transform: translateX(-30px);
 }
 
@@ -740,16 +705,16 @@ const close = () => {
   box-shadow: 0 0 10px 3px rgb(0, 0, 0, 0.25);
 }
 
-.checkbox:checked ~ .slider::before {
+.checkbox:checked~.slider::before {
   transform: translateX(30px);
   box-shadow: 0 0 10px 3px rgb(0, 0, 0, 0.25);
 }
 
-.checkbox:checked ~ .slider {
+.checkbox:checked~.slider {
   background-color: #2196F3;
 }
 
-.checkbox:active ~ .slider::before {
+.checkbox:active~.slider::before {
   transform: translate(0);
 }
 
@@ -758,7 +723,7 @@ const close = () => {
   border-color: rgba(0, 0, 0, 0.1);
 }
 
-.checkbox:checked ~ .slider:hover {
+.checkbox:checked~.slider:hover {
   background-color: #1976D2;
 }
 
@@ -803,11 +768,88 @@ const close = () => {
   background: #E0E0E0;
 }
 
+/* 角色配置相关样式 */
+.setting-item.full-width {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.setting-item.full-width label {
+  min-width: auto;
+  font-weight: 600;
+  color: #333;
+}
+
+.role-textarea {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #E0E0E0;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.role-textarea:focus {
+  outline: none;
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.role-action {
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.btn-role-apply {
+  background: linear-gradient(135deg, #8b7a66 0%, #6b5d4f 100%);
+  color: white;
+  padding: 10px 28px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+  box-shadow:
+    0 2px 8px rgba(139, 109, 71, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.btn-role-apply:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, #9b8a76 0%, #7b6d5f 100%);
+  box-shadow:
+    0 4px 15px rgba(139, 109, 71, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.btn-role-apply:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.spin-icon {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* 动画 */
 @keyframes fadeIn {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -818,6 +860,7 @@ const close = () => {
     opacity: 0;
     transform: scale(0.9) translateY(-20px);
   }
+
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
@@ -829,6 +872,7 @@ const close = () => {
   from {
     opacity: 1;
   }
+
   to {
     opacity: 0;
   }
@@ -839,6 +883,7 @@ const close = () => {
     opacity: 1;
     transform: scale(1) translateY(0);
   }
+
   to {
     opacity: 0;
     transform: scale(0.95) translateY(-10px);
@@ -851,34 +896,34 @@ const close = () => {
     width: 95%;
     margin: 20px;
   }
-  
+
   .settings-header {
     padding: 20px;
   }
-  
+
   .settings-content {
     padding: 20px;
   }
-  
+
   .setting-item {
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
   }
-  
+
   .setting-item label {
     min-width: auto;
   }
-  
+
   .setting-item input,
   .setting-item select {
     width: 100%;
   }
-  
+
   .settings-actions {
     flex-direction: column;
   }
-  
+
   .btn {
     width: 100%;
   }

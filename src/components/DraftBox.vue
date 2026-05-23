@@ -4,13 +4,13 @@
       <div class="card-header">
         <h2 class="card-title">草稿箱</h2>
         <button class="close-btn" @click="handleClose">
-          <font-awesome-icon :icon="['fas', 'times']" />
+          <font-awesome-icon :icon="faTimes" />
         </button>
       </div>
       
       <div class="card-body">
         <div v-if="drafts.length === 0" class="empty-state">
-          <font-awesome-icon :icon="['far', 'file-alt']" class="empty-icon" />
+          <font-awesome-icon :icon="faFileAlt" class="empty-icon" />
           <p>暂无草稿</p>
         </div>
         <div v-else class="drafts-list">
@@ -24,7 +24,7 @@
               @click="showBatchDeleteConfirm"
               :disabled="selectedDraftIds.length === 0"
             >
-              <font-awesome-icon :icon="['fas', 'trash-alt']" />
+              <font-awesome-icon :icon="faTrashAlt" />
               批量删除 ({{ selectedDraftIds.length }})
             </button>
           </div>
@@ -48,10 +48,10 @@
             </div>
             <div class="draft-actions">
               <button class="action-btn edit-btn" title="编辑">
-                <font-awesome-icon :icon="['fas', 'edit']" />
+                <font-awesome-icon :icon="faEdit" />
               </button>
               <button class="action-btn delete-btn" title="删除" @click.stop="showDeleteConfirm(draft.id)">
-                <font-awesome-icon :icon="['fas', 'trash-alt']" />
+                <font-awesome-icon :icon="faTrashAlt" />
               </button>
             </div>
           </div>
@@ -100,6 +100,8 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue';
 import axios from 'axios';
+import { faTimes, faTrashAlt, faEdit } from '@fortawesome/free-solid-svg-icons';
+import { faFileAlt } from '@fortawesome/free-regular-svg-icons';
 
 const props = defineProps({
   visible: {
@@ -250,7 +252,7 @@ const confirmDelete = async () => {
   
   try {
     console.log('正在永久删除草稿:', draftIdToDelete.value);
-    const response = await axios.delete('/diary/permanentlyDelete', {
+    const response = await axios.delete('/diary/deleteFromDraftTrash', {
       params: { diaryId: draftIdToDelete.value }
     });
     

@@ -7,7 +7,7 @@
           <font-awesome-icon :icon="['fas', 'times']" />
         </button>
       </div>
-      
+
       <div class="card-body">
         <div v-if="trashedDiaries.length === 0" class="empty-state">
           <font-awesome-icon :icon="['fas', 'trash-alt']" class="empty-icon" />
@@ -19,21 +19,14 @@
               <input type="checkbox" v-model="selectAll" @change="toggleSelectAll" />
               <span>全选</span>
             </label>
-            <button 
-              class="btn btn-batch-delete" 
-              @click="showBatchDeleteConfirm"
-              :disabled="selectedDiaryIds.length === 0"
-            >
+            <button class="btn btn-batch-delete" @click="showBatchDeleteConfirm"
+              :disabled="selectedDiaryIds.length === 0">
               <font-awesome-icon :icon="['fas', 'trash-alt']" />
               批量删除 ({{ selectedDiaryIds.length }})
             </button>
           </div>
-          <div 
-            v-for="diary in trashedDiaries" 
-            :key="diary.id" 
-            class="trashed-item"
-            :class="{ 'selected': selectedDiaryIds.includes(diary.id) }"
-          >
+          <div v-for="diary in trashedDiaries" :key="diary.id" class="trashed-item"
+            :class="{ 'selected': selectedDiaryIds.includes(diary.id) }">
             <div class="trashed-checkbox" @click.stop>
               <input type="checkbox" v-model="selectedDiaryIds" :value="diary.id" />
             </div>
@@ -56,13 +49,13 @@
           </div>
         </div>
       </div>
-      
+
       <div class="card-footer">
         <button class="btn btn-secondary" @click="handleClose">关闭</button>
       </div>
     </div>
   </div>
-  
+
   <!-- 删除确认对话框 -->
   <Transition name="confirm">
     <div v-if="showDeleteConfirmDialog" class="confirm-overlay" @click.self="cancelDelete">
@@ -78,7 +71,7 @@
       </div>
     </div>
   </Transition>
-  
+
   <!-- 批量删除确认对话框 -->
   <Transition name="confirm" v-if="showBatchDeleteConfirmDialog">
     <div v-if="showBatchDeleteConfirmDialog" class="confirm-overlay" @click.self="cancelBatchDelete">
@@ -128,7 +121,7 @@ const fetchTrashedDiaries = async () => {
     console.log('正在获取回收站日记列表...');
     const response = await axios.get('/diary/queryTrashedDiaries');
     console.log('回收站日记列表:', response.data.data);
-    
+
     if (response.data && response.data.data) {
       trashedDiaries.value = response.data.data;
     }
@@ -171,16 +164,18 @@ const handleRestoreDiary = async (diaryId) => {
     const response = await axios.post('/diary/restoreFromTrash', null, {
       params: { diaryId: diaryId }
     });
-    
+
     console.log('恢复日记响应:', response.data);
-    
+
     if (response.data && response.data.code === '200') {
       // 从列表中移除恢复的日记
       trashedDiaries.value = trashedDiaries.value.filter(diary => diary.id !== diaryId);
       console.log('日记已恢复');
-      emit('show-toast', '日记已恢复', 'success');
+      const message = response.data.message || '日记已恢复';
+      emit('show-toast', message, 'success');
     } else {
-      emit('show-toast', '恢复失败', 'error');
+      const message = response.data?.message || '恢复失败';
+      emit('show-toast', message, 'error');
     }
   } catch (error) {
     console.error('恢复日记失败:', error);
@@ -234,22 +229,24 @@ const toggleSelectAll = () => {
  */
 const confirmBatchDelete = async () => {
   if (selectedDiaryIds.value.length === 0) return;
-  
+
   try {
     console.log('正在批量删除回收站日记:', selectedDiaryIds.value);
     const response = await axios.post('/diary/batchDeleteTrashedDiaries', selectedDiaryIds.value);
-    
+
     console.log('批量删除回收站日记响应:', response.data);
-    
+
     if (response.data && response.data.code === '200') {
       // 从列表中移除删除的日记
       trashedDiaries.value = trashedDiaries.value.filter(diary => !selectedDiaryIds.value.includes(diary.id));
       console.log('回收站日记已批量删除');
-      emit('show-toast', `已删除 ${selectedDiaryIds.value.length} 个日记`, 'success');
+      const message = response.data.message || `已删除 ${selectedDiaryIds.value.length} 个日记`;
+      emit('show-toast', message, 'success');
       selectedDiaryIds.value = [];
       selectAll.value = false;
     } else {
-      emit('show-toast', '批量删除失败', 'error');
+      const message = response.data?.message || '批量删除失败';
+      emit('show-toast', message, 'error');
     }
   } catch (error) {
     console.error('批量删除回收站日记失败:', error);
@@ -264,22 +261,24 @@ const confirmBatchDelete = async () => {
  */
 const confirmDelete = async () => {
   if (!diaryIdToDelete.value) return;
-  
+
   try {
     console.log('正在永久删除日记:', diaryIdToDelete.value);
-    const response = await axios.delete('/diary/permanentlyDelete', {
+    const response = await axios.delete('/diary/deleteFromDraftTrash', {
       params: { diaryId: diaryIdToDelete.value }
     });
-    
+
     console.log('删除日记响应:', response.data);
-    
+
     if (response.data && response.data.code === '200') {
       // 从列表中移除删除的日记
       trashedDiaries.value = trashedDiaries.value.filter(diary => diary.id !== diaryIdToDelete.value);
       console.log('日记已永久删除');
-      emit('show-toast', '日记已永久删除', 'success');
+      const message = response.data.message || '日记已永久删除';
+      emit('show-toast', message, 'success');
     } else {
-      emit('show-toast', '删除失败', 'error');
+      const message = response.data?.message || '删除失败';
+      emit('show-toast', message, 'error');
     }
   } catch (error) {
     console.error('删除日记失败:', error);
@@ -332,6 +331,7 @@ watch(() => props.visible, (newVal) => {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -354,6 +354,7 @@ watch(() => props.visible, (newVal) => {
     transform: translateY(50px) scale(0.95);
     opacity: 0;
   }
+
   to {
     transform: translateY(0) scale(1);
     opacity: 1;
@@ -603,19 +604,19 @@ watch(() => props.visible, (newVal) => {
     width: 95%;
     max-height: 90vh;
   }
-  
+
   .card-body {
     padding: 20px;
   }
-  
+
   .trashed-item {
     padding: 16px;
   }
-  
+
   .trashed-title {
     font-size: 16px;
   }
-  
+
   .trashed-content {
     font-size: 13px;
   }
@@ -694,6 +695,7 @@ watch(() => props.visible, (newVal) => {
     opacity: 0;
     transform: translateY(30px) scale(0.95);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -705,6 +707,7 @@ watch(() => props.visible, (newVal) => {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+
   to {
     opacity: 0;
     transform: translateY(30px) scale(0.95);

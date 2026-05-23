@@ -1,58 +1,72 @@
 <template>
-  <div class="timeline-box" ref="timelineBox" @mousedown="handleMouseDown" @mousemove="handleMouseMove" @mouseup="handleMouseUp" @mouseleave="handleMouseUp" @click="handleBackgroundClick">
-    <!-- 左上角年份显示 -->
-    <div class="year-label" :style="yearLabelStyle">
-      <div class="gregorian-year">{{ displayYear }}年</div>
-      <div class="era-year" v-if="displayEraName">{{ displayEraName }}</div>
+  <div class="timeline-page-container">
+    <div class="floating-year-display">
+      <div class="gregorian-year">{{ displayYear }}</div>
+      <div class="era-year" v-if="displayEraName">{{ displayEraName }}年</div>
     </div>
-    
-    <!-- 坐标轴 -->
-    <div class="coordinate-system" :style="axisStyle">
-      <div class="x-axis"></div>
-      <div class="y-axis"></div>
-    </div>
-    
-    <!-- 日记胶囊容器 -->
-    <div class="diary-capsules-container" :style="containerStyle">
-      <DiarySummaryCard 
-        v-for="diary in diariesWithPosition" 
-        :key="diary.id" 
-        :diary="diary"
-        :position="diary.position"
-        @delete="$emit('delete', diary.id)"
-        @view="$emit('view-diary', diary)"
-      />
-    </div>
-    
-    <!-- 无日记时的创建入口胶囊 -->
-    <div 
-      v-if="!hasDiaries" 
-      class="create-entry-capsule"
-      @click.stop="handleEntryClick"
-    >
-      <div class="capsule-content">
-        <span class="capsule-text">创建第一篇日记</span>
-      </div>
-      
-      <!-- 选择器弹窗 -->
-      <div class="editor-selector" v-if="isSelectorVisible" @click.stop>
-        <button class="selector-btn" @click.stop="openCreateDiary('MARKDOWN')">
-          <font-awesome-icon :icon="['fas', 'file-alt']" />
-          <span>Markdown</span>
-        </button>
-        <button class="selector-btn" @click.stop="openCreateDiary('RICH_TEXT')">
-          <font-awesome-icon :icon="['fas', 'pen-fancy']" />
-          <span>富文本</span>
-        </button>
+
+    <div class="timeline-card">
+      <div class="timeline-content" ref="timelineBox" @mousedown="handleMouseDown" @mousemove="handleMouseMove"
+        @mouseup="handleMouseUp" @mouseleave="handleMouseUp" @click="handleBackgroundClick" @dragstart.prevent>
+        <div class="coordinate-system" :style="axisStyle">
+          <div class="x-axis"></div>
+          <div class="y-axis"></div>
+        </div>
+
+        <svg class="connection-curve" :style="svgStyle">
+          <path :d="curvePath" fill="none" stroke="url(#curveGradient)" stroke-width="2.5" stroke-linecap="round" />
+          <path v-if="curveExtensionPath" :d="curveExtensionPath" fill="none" stroke="#b0a898" stroke-width="2"
+            stroke-dasharray="8,6" stroke-linecap="round" opacity="0.6" />
+          <defs>
+            <linearGradient id="curveGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#6a82fb;stop-opacity:1" />
+              <stop offset="50%" style="stop-color:#fc5c7d;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#6a82fb;stop-opacity:1" />
+            </linearGradient>
+          </defs>
+        </svg>
+
+        <div class="month-blocks-container" :style="containerStyle">
+          <div v-for="block in monthBlocks" :key="block.key" class="month-block" :style="{
+            left: `calc(50% + ${block.x}px)`,
+            top: '0',
+            width: `${block.width}px`
+          }">
+            <span class="month-label">{{ block.label }}</span>
+          </div>
+        </div>
+
+        <div class="diary-capsules-container" :style="containerStyle">
+          <DiarySummaryCard v-for="diary in diariesWithPosition" :key="diary.id" :diary="diary"
+            :position="diary.position" @delete="$emit('delete', diary.id)" @view="$emit('view-diary', diary)" />
+        </div>
+
+        <div v-if="!hasDiaries" class="create-entry-capsule" @click.stop="handleEntryClick">
+          <div class="capsule-content">
+            <span class="capsule-text">创建第一篇日记</span>
+          </div>
+
+          <div class="editor-selector" v-if="isSelectorVisible" @click.stop>
+            <button class="selector-btn" @click.stop="openCreateDiary('MARKDOWN')">
+              <font-awesome-icon :icon="['fas', 'file-alt']" />
+              <span>Markdown</span>
+            </button>
+            <button class="selector-btn" @click.stop="openCreateDiary('RICH_TEXT')">
+              <font-awesome-icon :icon="['fas', 'pen-fancy']" />
+              <span>富文本</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, nextTick } from 'vue';
 import DiarySummaryCard from './DiarySummaryCard.vue';
 import { Solar } from 'lunar-javascript';
+import './styles/TimelineCanvas.css';
 
 const props = defineProps({
   diaries: {
@@ -76,26 +90,24 @@ const startScrollOffset = ref(0);
 const isSelectorVisible = ref(false);
 
 // 常量定义
-const W_DIARY = 160; // 有日记的日期宽度 (px)
-const W_EMPTY = 12; // 无日记的日期宽度 (px)
-const PX_PER_EMOTION_LEVEL = 50; // 1 个情绪等级 = 50px
-const MIN_MONTH_WIDTH = 60; // 无日记月份的最小宽度 (px)
+const W_DIARY = 300;
+const W_EMPTY = 30;
+const PX_PER_EMOTION_LEVEL = 50;
+const MIN_MONTH_WIDTH = 60;
 
 // 判断是否有日记
 const hasDiaries = computed(() => {
   return props.diaries && props.diaries.length > 0;
 });
 
-// 使用 lunar-javascript 获取当前年份和年号
+// 获取当前年份信息
 const solar = Solar.fromDate(new Date());
 const lunar = solar.getLunar();
 const currentYear = solar.getYear();
 const currentEraName = lunar.getYearInGanZhi();
 
 // 日期工具函数
-const parseDate = (dateStr) => {
-  return new Date(dateStr);
-};
+const parseDate = (dateStr) => new Date(dateStr);
 
 const formatDate = (date) => {
   const year = date.getFullYear();
@@ -110,17 +122,9 @@ const addDays = (date, days) => {
   return result;
 };
 
-const getMonthKey = (date) => {
-  const year = date.getFullYear();
-  const month = date.getMonth();
-  return `${year}-${month}`;
-};
+const getMonthKey = (date) => `${date.getFullYear()}-${date.getMonth()}`;
 
-const getMonthDisplayName = (year, month) => {
-  return `${year}年${month + 1}月`;
-};
-
-// 生成日期序列和月份分组（复用逻辑）
+// 生成日期序列和月份分组
 const generateDateSequence = () => {
   if (!props.diaries || props.diaries.length === 0) {
     return { dateSequence: [], monthsMap: new Map(), dateToDiariesMap: {} };
@@ -128,32 +132,29 @@ const generateDateSequence = () => {
 
   const dates = props.diaries.map(d => parseDate(d.diaryDate));
   dates.sort((a, b) => a - b);
-  
+
   const firstDate = dates[0];
   const lastDate = dates[dates.length - 1];
-  
   const startDate = addDays(firstDate, -1);
   const endDate = addDays(lastDate, 1);
-  
+
   const dateToDiariesMap = {};
   props.diaries.forEach(diary => {
     const dateStr = diary.diaryDate;
-    if (!dateToDiariesMap[dateStr]) {
-      dateToDiariesMap[dateStr] = [];
-    }
+    if (!dateToDiariesMap[dateStr]) dateToDiariesMap[dateStr] = [];
     dateToDiariesMap[dateStr].push(diary);
   });
-  
+
   const monthsMap = new Map();
   const dateSequence = [];
   let currentDate = new Date(startDate);
-  
+
   while (currentDate <= endDate) {
     const dateStr = formatDate(currentDate);
-    const hasDiary = dateToDiariesMap[dateStr] && dateToDiariesMap[dateStr].length > 0;
+    const hasDiary = !!(dateToDiariesMap[dateStr] && dateToDiariesMap[dateStr].length > 0);
     const width = hasDiary ? W_DIARY : W_EMPTY;
     const monthKey = getMonthKey(currentDate);
-    
+
     if (!monthsMap.has(monthKey)) {
       monthsMap.set(monthKey, {
         year: currentDate.getFullYear(),
@@ -163,259 +164,90 @@ const generateDateSequence = () => {
         isEmpty: true
       });
     }
-    
+
     const monthData = monthsMap.get(monthKey);
     const dateInfo = { date: dateStr, dateObj: new Date(currentDate), width, hasDiary };
     monthData.dates.push(dateInfo);
     dateSequence.push(dateInfo);
     monthData.totalWidth += width;
-    if (hasDiary) {
-      monthData.isEmpty = false;
-    }
-    
+    if (hasDiary) monthData.isEmpty = false;
+
     currentDate = addDays(currentDate, 1);
   }
-  
+
   return { dateSequence, monthsMap, dateToDiariesMap };
 };
 
-// 计算时间轴总宽度
-const timelineWidth = computed(() => {
-  const { monthsMap } = generateDateSequence();
-  
-  let totalWidth = 0;
-  for (const [key, monthData] of monthsMap.entries()) {
-    if (monthData.isEmpty) {
-      totalWidth += MIN_MONTH_WIDTH;
-    } else {
-      totalWidth += monthData.totalWidth;
-    }
-  }
-  
-  return totalWidth;
-});
-
 // 计算日记胶囊的位置
 const diariesWithPosition = computed(() => {
-  if (!props.diaries || props.diaries.length === 0) {
-    return [];
-  }
-
-  const { monthsMap, dateToDiariesMap } = generateDateSequence();
-  
-  // 按月份顺序排序
-  const sortedMonths = Array.from(monthsMap.entries()).sort((a, b) => {
-    const [keyA] = a;
-    const [keyB] = b;
-    return keyA.localeCompare(keyB);
+  if (!props.diaries || props.diaries.length === 0) return [];
+  const { dateXMap } = _layoutCache.value;
+  return props.diaries.map(diary => {
+    const x = dateXMap[diary.diaryDate];
+    const y = (diary.emotionalLevel || 0) * PX_PER_EMOTION_LEVEL;
+    return { ...diary, position: { x, y } };
   });
-  
-  // 计算全局 x 坐标
-  const dateXMap = {};
-  let globalX = 0;
-  
-  for (const [key, monthData] of sortedMonths) {
-    if (monthData.isEmpty) {
-      globalX += MIN_MONTH_WIDTH;
-      continue;
-    }
-    
-    let localX = 0;
-    monthData.dates.forEach(dateInfo => {
-      const x = globalX + localX + dateInfo.width / 2;
-      dateXMap[dateInfo.date] = x;
-      localX += dateInfo.width;
-    });
-    globalX += monthData.totalWidth;
-  }
-  
-  // 为每篇日记计算位置
-  const result = [];
-  props.diaries.forEach(diary => {
-    const dateStr = diary.diaryDate;
-    const x = dateXMap[dateStr];
-    const emotionalLevel = diary.emotionalLevel || 0;
-    const y = emotionalLevel * PX_PER_EMOTION_LEVEL;
-    
-    result.push({
-      ...diary,
-      position: { x, y }
-    });
-  });
-  
-  return result;
 });
 
 // 计算最新日记的 x 坐标
 const latestDiaryX = computed(() => {
-  if (!props.diaries || props.diaries.length === 0) {
-    return 0;
-  }
-  
-  const sortedDiaries = [...props.diaries].sort((a, b) => {
-    return parseDate(b.diaryDate) - parseDate(a.diaryDate);
-  });
-  
-  const latestDiary = sortedDiaries[0];
-  const { monthsMap } = generateDateSequence();
-  
-  const sortedMonths = Array.from(monthsMap.entries()).sort((a, b) => {
-    const [keyA] = a;
-    const [keyB] = b;
-    return keyA.localeCompare(keyB);
-  });
-  
-  let globalX = 0;
-  let latestX = 0;
-  
-  for (const [key, monthData] of sortedMonths) {
-    if (monthData.isEmpty) {
-      globalX += MIN_MONTH_WIDTH;
-      continue;
-    }
-    
-    let localX = 0;
-    monthData.dates.forEach(dateInfo => {
-      const x = globalX + localX + dateInfo.width / 2;
-      if (dateInfo.date === latestDiary.diaryDate) {
-        latestX = x;
-      }
-      localX += dateInfo.width;
-    });
-    globalX += monthData.totalWidth;
-  }
-  
-  return latestX;
+  if (!props.diaries || props.diaries.length === 0) return 0;
+  const sorted = [...props.diaries].sort((a, b) => parseDate(b.diaryDate) - parseDate(a.diaryDate));
+  const latest = sorted[0];
+  const found = diariesWithPosition.value.find(d => d.id === latest.id);
+  return found ? found.position.x : 0;
 });
 
 // 计算当前显示的年份
 const displayYear = computed(() => {
-  if (!props.diaries || props.diaries.length === 0) {
-    return currentYear;
-  }
-  
-  const { dateSequence, monthsMap } = generateDateSequence();
-  if (dateSequence.length === 0) {
-    return currentYear;
-  }
-  
-  // 获取 timeline-box 的宽度
+  if (!props.diaries || props.diaries.length === 0) return currentYear;
+
   const boxWidth = timelineBox.value?.offsetWidth || 0;
-  
-  // 计算当前滚动位置对应的 x 坐标（相对于时间轴起点）
   const offsetX = diariesWithPosition.value.length > 0 ? -latestDiaryX.value : 0;
   const currentScrollX = scrollOffset.value + offsetX;
-  
-  // timeline-box 中心点对应的 x 坐标
   const centerX = boxWidth / 2 - currentScrollX;
-  
-  // 按月份顺序排序
-  const sortedMonths = Array.from(monthsMap.entries()).sort((a, b) => {
-    const [keyA] = a;
-    const [keyB] = b;
-    return keyA.localeCompare(keyB);
-  });
-  
-  // 收集所有有日记的日期及其 x 坐标
-  let globalX = 0;
-  const diaryDates = []; // 存储有日记的日期和它们的 x 坐标
-  
-  for (const [key, monthData] of sortedMonths) {
-    if (monthData.isEmpty) {
-      globalX += MIN_MONTH_WIDTH;
-      continue;
-    }
-    
-    let localX = 0;
-    monthData.dates.forEach(dateInfo => {
-      const x = globalX + localX + dateInfo.width / 2;
-      if (dateInfo.hasDiary) {
-        diaryDates.push({
-          date: dateInfo.date,
-          year: dateInfo.dateObj.getFullYear(),
-          x: x
-        });
-      }
-      localX += dateInfo.width;
-    });
-    globalX += monthData.totalWidth;
-  }
-  
-  // 如果没有有日记的日期，返回当前年份
-  if (diaryDates.length === 0) {
-    return currentYear;
-  }
-  
-  // 找到第一篇日记在 centerX 右侧的年份
-  let resultYear = diaryDates[0].year; // 默认返回最早的年份
-  
-  for (let i = 0; i < diaryDates.length; i++) {
-    if (centerX < diaryDates[i].x) {
-      // 中心点在这篇日记的左侧，返回上一篇日记的年份
-      if (i > 0) {
-        resultYear = diaryDates[i - 1].year;
-      } else {
-        resultYear = diaryDates[i].year;
-      }
+
+  const sortedDiaries = [...diariesWithPosition.value].sort((a, b) => a.position.x - b.position.x);
+  if (sortedDiaries.length === 0) return currentYear;
+
+  let resultYear = sortedDiaries[0].diaryDate.split('-')[0];
+  for (let i = 0; i < sortedDiaries.length; i++) {
+    if (centerX < sortedDiaries[i].position.x) {
+      resultYear = (i > 0 ? sortedDiaries[i - 1] : sortedDiaries[i]).diaryDate.split('-')[0];
       break;
     }
-    // 如果中心点在所有日记的右侧，返回最后一篇日记的年份
-    if (i === diaryDates.length - 1 && centerX >= diaryDates[i].x) {
-      resultYear = diaryDates[i].year;
-    }
+    if (i === sortedDiaries.length - 1) resultYear = sortedDiaries[i].diaryDate.split('-')[0];
   }
-  
-  return resultYear;
+  return parseInt(resultYear);
 });
 
-// 计算当前显示的年号（干支纪年）
+// 计算当前显示的年号
 const displayEraName = computed(() => {
-  if (!props.diaries || props.diaries.length === 0) {
-    return currentEraName;
-  }
-  
   const year = displayYear.value;
-  if (year === currentYear) {
-    return currentEraName;
-  }
-  
-  // 使用 lunar-javascript 计算指定年份的干支纪年
   try {
     const targetSolar = Solar.fromDate(new Date(year, 0, 1));
-    const targetLunar = targetSolar.getLunar();
-    return targetLunar.getYearInGanZhi();
+    return targetSolar.getLunar().getYearInGanZhi();
   } catch (e) {
     return currentEraName;
   }
 });
 
-// 坐标轴样式（支持滚动）
+// 样式计算
 const axisStyle = computed(() => {
   const offsetX = diariesWithPosition.value.length > 0 ? -latestDiaryX.value : 0;
-  return {
-    transform: `translate(-50%, -50%) translateX(${scrollOffset.value + offsetX}px)`
-  };
+  return { transform: `translate(-50%, -50%) translateX(${scrollOffset.value + offsetX}px)` };
 });
 
-// 日记胶囊容器样式（支持滚动）
 const containerStyle = computed(() => {
   const offsetX = diariesWithPosition.value.length > 0 ? -latestDiaryX.value : 0;
-  return {
-    transform: `translateX(${scrollOffset.value + offsetX}px)`
-  };
+  return { transform: `translateX(${scrollOffset.value + offsetX}px)` };
+});
+const svgStyle = computed(() => {
+  const offsetX = diariesWithPosition.value.length > 0 ? -latestDiaryX.value : 0;
+  return { transform: `translate(calc(50% + ${scrollOffset.value + offsetX}px), 50%)` };
 });
 
-// 年份标签样式（固定位置，不随滚动移动）
-const yearLabelStyle = computed(() => {
-  return {
-    position: 'absolute',
-    top: '10px',
-    left: '10px',
-    zIndex: 10
-  };
-});
-
-// 鼠标事件处理
+// 事件处理
 const handleMouseDown = (e) => {
   isDragging.value = true;
   startX.value = e.clientX;
@@ -424,215 +256,164 @@ const handleMouseDown = (e) => {
 
 const handleMouseMove = (e) => {
   if (!isDragging.value) return;
-  
-  const deltaX = e.clientX - startX.value;
-  scrollOffset.value = startScrollOffset.value + deltaX;
+  const newOffset = startScrollOffset.value + (e.clientX - startX.value);
+  scrollOffset.value = clampScroll(newOffset);
 };
-
-const handleMouseUp = () => {
-  isDragging.value = false;
+const clampScroll = (val) => {
+  if (monthBlocks.value.length === 0) return val;
+  const boxWidth = timelineBox.value?.offsetWidth || 0;
+  const halfW = boxWidth / 2;
+  const firstBlock = monthBlocks.value[0];
+  const lastBlock = monthBlocks.value[monthBlocks.value.length - 1];
+  const offsetX = diariesWithPosition.value.length > 0 ? -latestDiaryX.value : 0;
+  const maxScroll = -halfW - firstBlock.x - offsetX;
+  const minScroll = halfW - lastBlock.x - lastBlock.width - offsetX;
+  return Math.max(minScroll, Math.min(maxScroll, val));
 };
+const isAtLeftEdge = computed(() => {
+  if (monthBlocks.value.length === 0) return false;
+  const boxWidth = timelineBox.value?.offsetWidth || 0;
+  const halfW = boxWidth / 2;
+  const firstBlock = monthBlocks.value[0];
+  const offsetX = diariesWithPosition.value.length > 0 ? -latestDiaryX.value : 0;
+  const maxScroll = -halfW - firstBlock.x - offsetX;
+  return scrollOffset.value <= maxScroll + 5;
+});
 
-// 处理背景点击（收起选择器）
+const handleMouseUp = () => { isDragging.value = false; };
+
 const handleBackgroundClick = (e) => {
-  if (isSelectorVisible.value) {
-    const capsule = e.target.closest('.create-entry-capsule');
-    if (!capsule) {
-      isSelectorVisible.value = false;
-    }
+  if (isSelectorVisible.value && !e.target.closest('.create-entry-capsule')) {
+    isSelectorVisible.value = false;
   }
 };
 
-// 处理胶囊点击
-const handleEntryClick = () => {
-  isSelectorVisible.value = !isSelectorVisible.value;
-};
+const handleEntryClick = () => { isSelectorVisible.value = !isSelectorVisible.value; };
 
-// 打开创建日记
 const openCreateDiary = (format) => {
   emit('open-create-diary', format);
-  isEntryExpanded.value = false;
+  isSelectorVisible.value = false; // 修正变量名
 };
 
-// 滚动到最新日记
-const scrollToLatest = () => {
-  scrollOffset.value = 0;
+const scrollToLatest = () => { scrollToEnd(); };
+const scrollToEnd = () => {
+  nextTick(() => {
+    if (monthBlocks.value.length === 0) return;
+    const boxWidth = timelineBox.value?.offsetWidth || 0;
+    if (boxWidth === 0) return;
+    const halfW = boxWidth / 2;
+    const lastBlock = monthBlocks.value[monthBlocks.value.length - 1];
+    const offsetX = diariesWithPosition.value.length > 0 ? -latestDiaryX.value : 0;
+    const minScroll = halfW - lastBlock.x - lastBlock.width - offsetX;
+    scrollOffset.value = minScroll + halfW * 0.3;
+  });
 };
-
-// 暴露方法给父组件
-defineExpose({
-  scrollToLatest
+watch(() => props.diaries, () => { scrollToEnd(); }, { immediate: true });
+const MONTH_PADDING = 30;
+const EXTRA_MONTHS = 3;
+const buildMonthLayout = () => {
+  if (!props.diaries || props.diaries.length === 0) return { layout: [], dateXMap: {} };
+  const { monthsMap } = generateDateSequence();
+  const sortedMonths = Array.from(monthsMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  const monthNames = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+  let globalX = 0;
+  const layout = [];
+  const dateXMap = {};
+  const firstMonthKey = sortedMonths[0][0];
+  const firstYear = parseInt(firstMonthKey.split('-')[0]);
+  const firstMonth = parseInt(firstMonthKey.split('-')[1]);
+  for (let i = EXTRA_MONTHS - 1; i >= 0; i--) {
+    let y = firstYear, m = firstMonth - i - 1;
+    while (m < 0) { m += 12; y--; }
+    const key = `${y}-${m}`;
+    layout.push({ key, label: monthNames[m], x: globalX, width: MIN_MONTH_WIDTH });
+    globalX += MIN_MONTH_WIDTH;
+  }
+  for (const [key, monthData] of sortedMonths) {
+    const blockX = globalX;
+    if (monthData.isEmpty) {
+      layout.push({ key, label: monthNames[monthData.month], x: blockX, width: MIN_MONTH_WIDTH });
+      globalX += MIN_MONTH_WIDTH;
+      continue;
+    }
+    let localX = 0;
+    let firstDiaryX = Infinity;
+    let lastDiaryX = -Infinity;
+    monthData.dates.forEach(dateInfo => {
+      const x = globalX + localX + dateInfo.width / 2;
+      dateXMap[dateInfo.date] = x;
+      if (dateInfo.hasDiary) {
+        firstDiaryX = Math.min(firstDiaryX, x);
+        lastDiaryX = Math.max(lastDiaryX, x);
+      }
+      localX += dateInfo.width;
+    });
+    const contentWidth = lastDiaryX - firstDiaryX + W_DIARY + MONTH_PADDING * 2;
+    const blockWidth = Math.max(contentWidth, monthData.totalWidth);
+    layout.push({ key, label: monthNames[monthData.month], x: blockX, width: blockWidth });
+    globalX += blockWidth;
+  }
+  const lastMonthKey = sortedMonths[sortedMonths.length - 1][0];
+  const lastYear = parseInt(lastMonthKey.split('-')[0]);
+  const lastMonthNum = parseInt(lastMonthKey.split('-')[1]) + 1;
+  for (let i = 1; i <= EXTRA_MONTHS; i++) {
+    let y = lastYear, m = lastMonthNum + i - 1;
+    while (m > 11) { m -= 12; y++; }
+    const key = `${y}-${m}`;
+    layout.push({ key, label: monthNames[m], x: globalX, width: MIN_MONTH_WIDTH });
+    globalX += MIN_MONTH_WIDTH;
+  }
+  return { layout, dateXMap };
+};
+const _layoutCache = computed(() => buildMonthLayout());
+const monthBlocks = computed(() => _layoutCache.value.layout);
+const sortedDiaryPoints = computed(() => {
+  return [...diariesWithPosition.value].sort((a, b) => a.position.x - b.position.x);
 });
+const curvePath = computed(() => {
+  const points = sortedDiaryPoints.value;
+  if (points.length < 2) return '';
+  const pts = points.map(p => ({ x: p.position.x, y: -p.position.y }));
+  let path = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    path += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
+  }
+  return path;
+});
+const curveExtensionPath = computed(() => {
+  const points = sortedDiaryPoints.value;
+  if (points.length < 2) return '';
+  const boxWidth = timelineBox.value?.offsetWidth || 1200;
+  const lastPt = points[points.length - 1];
+  const lastX = lastPt.position.x;
+  const lastY = -lastPt.position.y;
+  const extensionEndX = lastX + boxWidth * 0.5;
+  const midX = lastX + (extensionEndX - lastX) * 0.4;
+  return ` M ${lastX} ${lastY} C ${midX} ${lastY}, ${midX} 0, ${extensionEndX} 0`;
+});
+const svgViewBox = computed(() => {
+  const points = sortedDiaryPoints.value;
+  if (points.length === 0) return '0 0 100 100';
+  const xs = points.map(p => p.position.x);
+  const ys = points.map(p => Math.abs(p.position.y));
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const maxY = Math.max(...ys);
+  const boxWidth = timelineBox.value?.offsetWidth || 1200;
+  const padding = 200;
+  const viewMinX = minX - padding;
+  const viewMaxX = maxX + boxWidth * 0.5 + padding;
+  const viewMaxY = maxY + padding;
+  return `${viewMinX} ${-viewMaxY} ${viewMaxX - viewMinX} ${viewMaxY * 2}`;
+});
+
+defineExpose({ scrollToLatest });
 </script>
-
-<style scoped>
-.timeline-box {
-  flex: 1;
-  background-color: #E8F5E9;
-  border-radius: 12px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-  box-sizing: border-box;
-  overflow: visible;
-  position: relative;
-  user-select: none;
-}
-
-/* 左上角年份标签 */
-.year-label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  pointer-events: none;
-}
-
-.gregorian-year {
-  font-size: 24px;
-  font-weight: 600;
-  color: #2E7D32;
-  line-height: 1.2;
-}
-
-.era-year {
-  font-size: 12px;
-  color: #666;
-  font-weight: 400;
-}
-
-/* 坐标系 */
-.coordinate-system {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-  transition: transform 0.1s ease-out;
-}
-
-.x-axis {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 100%;
-  height: 1px;
-  background-color: #ccc;
-  transform: translateY(-50%);
-}
-
-.y-axis {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 1px;
-  height: 100%;
-  background-color: #ccc;
-  transform: translateX(-50%);
-}
-
-.diary-capsules-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-  transition: transform 0.1s ease-out;
-}
-
-/* 创建入口胶囊 */
-.create-entry-capsule {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background: white;
-  border-radius: 50px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  padding: 16px 24px;
-  cursor: pointer;
-  z-index: 100;
-  transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-  user-select: none;
-}
-
-.create-entry-capsule:hover {
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
-  transform: translate(-50%, -50%) scale(1.05);
-}
-
-.capsule-content {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  transition: all 0.4s ease;
-}
-
-.capsule-text {
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
-  white-space: nowrap;
-  transition: opacity 0.3s ease;
-}
-
-/* 编辑器选择器 */
-.editor-selector {
-  position: absolute;
-  top: calc(100% + 16px);
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 12px;
-  padding: 16px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.16);
-  z-index: 101;
-  animation: fadeIn 0.3s ease;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-}
-
-.selector-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 20px;
-  border: 2px solid #e0e0e0;
-  border-radius: 12px;
-  background: white;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-size: 14px;
-  color: #666;
-}
-
-.selector-btn font-awesome-icon {
-  font-size: 24px;
-  color: #2A9D8F;
-  transition: all 0.3s ease;
-}
-
-.selector-btn:hover {
-  border-color: #2A9D8F;
-  background: rgba(42, 157, 143, 0.05);
-  transform: translateY(-2px);
-}
-
-.selector-btn:hover font-awesome-icon {
-  color: #264653;
-  transform: scale(1.1);
-}
-</style>

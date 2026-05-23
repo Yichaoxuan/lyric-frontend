@@ -36,7 +36,10 @@ import {
   faListUl,
   faListOl,
   faQuoteLeft,
-  faEdit
+  faEdit,
+  faUpload,
+  faUndo,
+  faSpinner
 } from '@fortawesome/free-solid-svg-icons';
 
 // 导入 regular 图标
@@ -73,6 +76,9 @@ library.add(
   faListOl,
   faQuoteLeft,
   faEdit,
+  faUpload,
+  faUndo,
+  faSpinner,
   farFileAlt
 );
 
