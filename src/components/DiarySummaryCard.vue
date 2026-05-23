@@ -208,7 +208,7 @@ const getMoodTags = () => {
 const getLocationName = () => {
   const locations = props.diary.locations || [];
 
-  if (locations.length > 0) {
+  if (locations.length > 0 && locations[0]) {
     return locations[0].name;
   }
 

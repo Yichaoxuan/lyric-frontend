@@ -113,6 +113,7 @@ const uniqueLocations = computed(() => {
   if (!props.diary?.locations) return [];
   const seen = new Set();
   return props.diary.locations.filter(location => {
+    if (!location || !location.name) return false;
     const city = location.name;
     if (seen.has(city)) return false;
     seen.add(city);

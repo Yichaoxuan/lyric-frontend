@@ -39,7 +39,9 @@ import {
   faEdit,
   faUpload,
   faUndo,
-  faSpinner
+  faSpinner,
+  faBook,
+  faHourglassHalf
 } from '@fortawesome/free-solid-svg-icons';
 
 // 导入 regular 图标
@@ -79,6 +81,8 @@ library.add(
   faUpload,
   faUndo,
   faSpinner,
+  faBook,
+  faHourglassHalf,
   farFileAlt
 );
 

@@ -556,6 +556,8 @@ onUnmounted(() => {
 .home-view {
   width: 100%;
   height: 100%;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -565,7 +567,16 @@ onUnmounted(() => {
   flex: 0 0 auto;
   width: 100%;
 }
+.top-navbar {
+  flex: 0 0 auto;
+  width: 100%;
+}
 
+.main-content {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
 .main-content {
   flex: 1;
   overflow: hidden;

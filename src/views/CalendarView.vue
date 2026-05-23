@@ -139,7 +139,7 @@
                       {{ tag.name }}
                     </span>
                     <span v-if="currentDiary.tags.length > 3" class="tag-more">+{{ currentDiary.tags.length - 3
-                      }}</span>
+                    }}</span>
                   </span>
                 </span>
 
@@ -148,9 +148,9 @@
                   title="地点">
                   <font-awesome-icon :icon="['fas', 'map-marker-alt']" />
                   <span class="location-list">
-                    <span v-for="location in currentDiary.locations.slice(0, 2)" :key="location.id"
+                    <span v-for="location in currentDiary.locations.slice(0, 2)" :key="location?.id || index"
                       class="meta-location">
-                      {{ location.name }}
+                      {{ location?.name }}
                     </span>
                     <span v-if="currentDiary.locations.length > 2" class="location-more">+{{
                       currentDiary.locations.length - 2 }}</span>
@@ -388,7 +388,7 @@ const getEditorIcon = (type) => {
     'ARTICLE': ['fas', 'newspaper'],
     'NOTE': ['fas', 'sticky-note']
   };
-  return iconMap[type] || ['fas', 'file'];
+  return iconMap[type] || ['fas', 'file-alt'];
 };
 
 const formatDuration = (seconds) => {
@@ -494,6 +494,7 @@ onMounted(async () => {
   display: flex;
   gap: 24px;
   height: 100%;
+  height: 100%;
   padding: 24px;
   background: linear-gradient(135deg, #faf8f5 0%, #f5f2ed 100%);
   box-sizing: border-box;
@@ -501,6 +502,7 @@ onMounted(async () => {
 
 .calendar-left {
   width: 380px;
+  background: linear-gradient(160deg, #2A9D8F 0%, #264653 100%);
   background: linear-gradient(160deg, #2A9D8F 0%, #264653 100%);
   border-radius: 28px;
   display: flex;
@@ -573,6 +575,7 @@ onMounted(async () => {
   border-radius: 12px;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
+  position: relative;
 }
 
 .day-cell:hover:not(.empty) {
@@ -590,6 +593,20 @@ onMounted(async () => {
 
 .day-cell.today {
   border: 2px solid rgba(255, 255, 255, 0.8);
+}
+
+.day-cell.has-diary {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.day-cell.has-diary::after {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  width: 4px;
+  height: 4px;
+  background: #2A9D8F;
+  border-radius: 50%;
 }
 
 .day-cell.has-diary {
@@ -907,6 +924,105 @@ onMounted(async () => {
   font-size: 80px;
   margin-bottom: 24px;
   opacity: 0.5;
+}
+
+/* 日记列表样式 */
+.diary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.diary-list-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 20px 24px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.diary-list-item:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  transform: translateX(4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.diary-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.diary-list-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0;
+}
+
+.diary-list-toggle {
+  color: #94a3b8;
+  font-size: 16px;
+  transition: transform 0.3s ease;
+}
+
+.diary-list-item:hover .diary-list-toggle {
+  transform: translateX(4px);
+  color: #2A9D8F;
+}
+
+.diary-list-meta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.meta-item.compact {
+  background: rgba(100, 116, 139, 0.06);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #64748b;
+  gap: 5px;
+}
+
+.meta-item.compact font-awesome-icon {
+  font-size: 12px;
+  color: #2A9D8F;
+}
+
+/* 日记详情样式 */
+.diary-detail {
+  animation: fadeIn 0.4s ease;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  color: #64748b;
+  font-size: 14px;
+  cursor: pointer;
+  margin-bottom: 24px;
+  transition: all 0.2s ease;
+}
+
+.back-btn:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #2A9D8F;
+  transform: translateX(-4px);
+}
+
+.back-btn font-awesome-icon {
+  font-size: 14px;
 }
 
 /* 日记列表样式 */
