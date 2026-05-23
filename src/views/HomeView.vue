@@ -2,24 +2,28 @@
   <div class="home-view">
     <!-- 顶部导航栏 -->
     <header class="top-navbar">
-      <AppHeader @open-settings="openSettings" @scroll-to-today="scrollToToday" @view-diary="viewDiary" />
+      <AppHeader @open-settings="openSettings" @scroll-to-today="scrollToToday" />
     </header>
-
+    
     <!-- 主内容区 -->
     <main class="main-content">
       <!-- 条件渲染：根据视图模式显示不同内容 -->
       <template v-if="viewMode === 'timeline'">
         <!-- 生命线盒子 -->
-        <TimelineCanvas ref="timelineCanvasRef" :diaries="diaries" @delete="handleDeleteDiary"
-          @open-create-diary="openCreateDiary" @view-diary="viewDiary" />
+        <TimelineCanvas 
+          ref="timelineCanvasRef"
+          :diaries="diaries"
+          @delete="handleDeleteDiary"
+          @open-create-diary="openCreateDiary"
+          @view-diary="viewDiary"
+        />
       </template>
       <template v-else-if="viewMode === 'calendar'">
         <!-- 日历视图 -->
-        <CalendarView ref="calendarViewRef" @edit-diary="handleEditDiaryFromCalendar"
-          @delete-diary="handleDeleteDiaryFromCalendar" />
+        <CalendarView />
       </template>
     </main>
-
+    
     <!-- 底部诗词栏 -->
     <AppFooter />
 
@@ -556,8 +560,6 @@ onUnmounted(() => {
 .home-view {
   width: 100%;
   height: 100%;
-  width: 100%;
-  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -567,16 +569,7 @@ onUnmounted(() => {
   flex: 0 0 auto;
   width: 100%;
 }
-.top-navbar {
-  flex: 0 0 auto;
-  width: 100%;
-}
 
-.main-content {
-  flex: 1;
-  overflow: hidden;
-  position: relative;
-}
 .main-content {
   flex: 1;
   overflow: hidden;
